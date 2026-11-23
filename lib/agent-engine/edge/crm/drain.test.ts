@@ -12,6 +12,11 @@ import { drainTick } from './drain';
 const { acordarLacoDeEventLog } = vi.hoisted(() => ({ acordarLacoDeEventLog: vi.fn() }));
 vi.mock('@/lib/event-log/sinal-de-trabalho', () => ({ acordarLacoDeEventLog }));
 
+// Os bancos falsos respondem pela SQL. A leitura de grupo do drain é achada por
+// `select c.is_group`, não por `is_group` solto: a consulta de elegibilidade
+// (`lib/ai/elegibilidade/consulta-pg.ts`) também lê `cv.is_group`, e com a
+// regra solta ela recebia a linha do grupo no lugar da dela.
+
 const knobs = { batchSize: 10, intervalMs: 0, idleIntervalMs: 0, debounceMs: 0, reapTimeoutMs: 60000 };
 const log = { info: vi.fn(), warn: vi.fn(), error: vi.fn() } as never;
 const event = {
@@ -30,7 +35,7 @@ it('org em ai_dispatch_mode=external: evento vira done SEM enfileirar job', asyn
     calls.push(sql);
     if (sql.includes('returning e.id')) return { rows: [event] };            // claim
     if (sql.includes("ai_dispatch_mode")) return { rows: [{ mode: 'external', status: 'active' }] }; // guard
-    if (sql.includes('is_group')) return { rows: [{ is_group: false }] };
+    if (sql.includes('select c.is_group')) return { rows: [{ is_group: false }] };
     return { rows: [] };                                                      // reaper / done
   });
   await drainTick({ query } as unknown as pg.Pool, knobs, log);
@@ -47,7 +52,7 @@ it('org não operante: evento vira done SEM job, antes de qualquer outra consult
     calls.push(sql);
     if (sql.includes('returning e.id')) return { rows: [event] };
     if (sql.includes('ai_dispatch_mode')) return { rows: [{ mode: null, status: 'suspended' }] };
-    if (sql.includes('is_group')) return { rows: [{ is_group: false }] };
+    if (sql.includes('select c.is_group')) return { rows: [{ is_group: false }] };
     if (sql.includes('tem_agente')) return { rows: [{ tem_agente: true, tem_roteador: false }] };
     return { rows: [] };
   });
@@ -90,7 +95,7 @@ function poolFalso(
     if (agente && sql.includes('a.published_version_id') && sql.includes('a.id = $2')) return { rows: [agente] };
     if (sql.includes('returning e.id')) return { rows: [eventoDeAudio(Number(process.env.__ESPERA__ ?? 0))] };
     if (sql.includes('ai_dispatch_mode')) return { rows: [{ mode: null, status: 'active' }] };
-    if (sql.includes('is_group')) return { rows: [{ is_group: false }] };
+    if (sql.includes('select c.is_group')) return { rows: [{ is_group: false }] };
     if (sql.includes('tem_agente')) return { rows: [capacidade] };
     // A reabertura da foto adiada também cita `media_derived_status` (ela o
     // zera): o ramo dela vem ANTES, senão a consulta de espera e a reabertura
@@ -521,7 +526,7 @@ it('coalescência exclui job em hold (held_run_after) — sessão morta não seq
     calls.push(sql);
     if (sql.includes('returning e.id')) return { rows: [eventoDeAudio(0)] };
     if (sql.includes('ai_dispatch_mode')) return { rows: [{ mode: null, status: 'active' }] };
-    if (sql.includes('is_group')) return { rows: [{ is_group: false }] };
+    if (sql.includes('select c.is_group')) return { rows: [{ is_group: false }] };
     if (sql.includes('tem_agente')) return { rows: [{ tem_agente: true, tem_roteador: false }] };
     if (sql.includes('media_derived_status')) return { rows: [{ type: 'text', media_derived_status: null }] };
     // A coalescência real (com o predicado corrigido) não encontra nada — o
@@ -607,7 +612,7 @@ function poolElegibilidade(
     calls.push(sql);
     if (sql.includes('returning e.id')) return { rows: [{ ...event, created_at: new Date().toISOString() }] };
     if (sql.includes('ai_dispatch_mode')) return { rows: [{ mode: null, status: 'active' }] };
-    if (sql.includes('is_group')) return { rows: [{ is_group: false }] };
+    if (sql.includes('select c.is_group')) return { rows: [{ is_group: false }] };
     if (sql.includes('tem_agente')) return { rows: [{ tem_agente: true, tem_roteador: false }] };
     if (sql.includes("direction = 'inbound'")) {
       return { rows: [{ id: opts.ultimaInboundId ?? inboundId }] };
@@ -764,7 +769,7 @@ it('#2729: grupo só passa pela guarda do engine quando a chave por grupo libera
       calls.push(sql);
       if (sql.includes('returning e.id')) return { rows: [event] };
       if (sql.includes('ai_dispatch_mode')) return { rows: [{ mode: null, status: 'active' }] };
-      if (sql.includes('is_group')) return { rows: [grupo] };
+      if (sql.includes('select c.is_group')) return { rows: [grupo] };
       if (sql.includes('tem_agente')) return { rows: [{ tem_agente: true, tem_roteador: false }] };
       return { rows: [] };
     };
@@ -814,7 +819,7 @@ it('#3688: turno enfileirado ACORDA o laço da fila', async () => {
     calls.push(sql);
     if (sql.includes('returning e.id')) return { rows: [event] };
     if (sql.includes('ai_dispatch_mode')) return { rows: [{ mode: null, status: 'active' }] };
-    if (sql.includes('is_group')) return { rows: [{ is_group: false }] };
+    if (sql.includes('select c.is_group')) return { rows: [{ is_group: false }] };
     if (sql.includes('tem_agente')) return { rows: [{ tem_agente: true, tem_roteador: false }] };
     if (sql.includes('insert into job_queue')) return { rows: [{ id: 'job-novo' }] };
     return { rows: [] };
@@ -863,7 +868,7 @@ function poolDaJanela(
     chamadas.push(sql);
     if (sql.includes('returning e.id')) return { rows: [eventoDeAudio(0)] };
     if (sql.includes('ai_dispatch_mode')) return { rows: [{ mode: null, status: 'active' }] };
-    if (sql.includes('is_group')) return { rows: [{ is_group: false, ia_responde: null }] };
+    if (sql.includes('select c.is_group')) return { rows: [{ is_group: false, ia_responde: null }] };
     if (sql.includes('tem_agente')) return { rows: [{ tem_agente: true, tem_roteador: false }] };
     if (sql.includes('media_derived_status')) return { rows: [] };
     if (sql.includes('k.resposta_start_hour')) {

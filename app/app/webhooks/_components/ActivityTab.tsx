@@ -201,6 +201,8 @@ const MOTIVO_DA_PARADA: Record<string, string> = {
   fora_do_pre_go_live:
     "O número deste canal ainda não entrou no pré-go-live, então a mensagem escrita pela IA não sai por ele.",
   numero_de_teste: "Este número está marcado como número de teste do canal.",
+  grupo_liberado:
+    "A IA está liberada neste grupo em Conexões › Grupos, e isso autoriza a resposta mesmo com o número em modo de teste.",
   fora_da_lista_de_teste:
     "Este número está fora da lista de teste do canal, então a mensagem escrita pela IA não sai por ele.",
   elegibilidade_indeterminada:

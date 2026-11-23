@@ -7961,6 +7961,9 @@ export const DICIONARIO: Traducoes = {
   "Este número está marcado como número de teste do canal.": {
     es: "Este número está marcado como número de prueba del canal.",
   },
+  "A IA está liberada neste grupo em Conexões › Grupos, e isso autoriza a resposta mesmo com o número em modo de teste.": {
+    es: "La IA está habilitada en este grupo en Conexiones › Grupos, y eso autoriza la respuesta aunque el número esté en modo de prueba.",
+  },
   "Este número está fora da lista de teste do canal, então a mensagem escrita pela IA não sai por ele.": {
     es: "Este número está fuera de la lista de prueba del canal, así que el mensaje que redactó la IA no sale por él.",
   },

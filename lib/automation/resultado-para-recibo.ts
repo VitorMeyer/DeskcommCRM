@@ -47,6 +47,7 @@ const CODIGOS_DAS_ACOES = new Set([
   "fora_da_janela_de_envio",
   "fora_da_lista_de_teste",
   "fora_do_pre_go_live",
+  "grupo_liberado",
   "ia_indisponivel",
   "internal_error",
   "invalid_owner",

@@ -87,7 +87,8 @@ type LinhaDoLedger = {
   id: string;
   status: string;
   metadata: unknown;
-  retry_after_at: string | null;
+  /** Cru: `instanteDoBanco` normaliza as duas formas (texto do jsonb ou `Date`). */
+  retry_after_at: unknown;
   retry_strategy: string | null;
 };
 function lerMensagemDoLedger(row: LinhaDoLedger): MensagemDoLedger {
@@ -335,7 +336,7 @@ function comNatureza(linha: Record<string, unknown>): MensagemDoLedger {
     id: String(linha.id),
     status: String(linha.status),
     metadata: { [CHAVE_DA_FALHA_DE_ENVIO]: linha[CHAVE_DA_FALHA_DE_ENVIO] ?? null },
-    retry_after_at: typeof linha.retry_after_at === "string" ? linha.retry_after_at : null,
+    retry_after_at: linha.retry_after_at ?? null,
     retry_strategy: typeof linha.retry_strategy === "string" ? linha.retry_strategy : null,
   });
 }

@@ -1,17 +1,17 @@
 # PRD 07 — Canal uazapi (WhatsApp não-oficial)
 
-**Status:** Em implementação — roteiro J69 completo pela tela; aceite pendente do critério de LGPD | **Versão:** 1.3 | **Data:** 2026-11-26
+**Status:** Em implementação — roteiro J75 completo pela tela; aceite pendente do critério de LGPD | **Versão:** 1.3 | **Data:** 2026-11-26
 
-> **Estado de execução em 2026-11-26.** Legenda: ✅ provado por teste automatizado (unitário ou de banco); 🟡 implementado, **sem** prova contra a API viva nem pela tela; `[ ]` não feito. "Pela tela: J69.x" diz que o caso também passou na instalação de teste, com instância paga.
+> **Estado de execução em 2026-11-26.** Legenda: ✅ provado por teste automatizado (unitário ou de banco); 🟡 implementado, **sem** prova contra a API viva nem pela tela; `[ ]` não feito. "Pela tela: J75.x" diz que o caso também passou na instalação de teste, com instância paga.
 >
 > - **Onde está o código.** Branch `feat/canal-uazapi` do fork (`origin`). Última sincronização com o canônico em 2026-11-17 (`upstream/main` 4cf6fd0ce, 7.331 commits, 22 conflitos resolvidos à mão); o atraso de hoje se mede, não se anota: `git fetch upstream && git rev-list --count HEAD..upstream/main`. **Decisão do dono (2026-11-17): o trabalho fica no fork**, sempre atualizado com o canônico; sem issue nem PR por ora. O molde de provider novo no canônico é o commit do robô do Telegram (`3f5699b7d`, #3440).
 > - **Migration:** `20261126220705_9500_canal_uazapi.sql`. Era `9412` até a sincronização de 2026-11-26: a `9418` (Efí Bank) e a `9471` (chat no site) do canônico redefinem as mesmas listas e, rodando depois, apagariam o `'uazapi'`; antes disso, a `0659` colidiu com o canônico. Número medido por `pnpm checar:colisao-de-migration` contra 127 PRs abertos. Ela reescreve três CHECKs com a lista **inteira** — sem isso, rodando depois da `9342`, apagaria `'telegram'` do vocabulário, e o git não acusa. Descreve-se só no cabeçalho `-- manifest:` (o `MANIFEST.md` não recebe linha nova; `manifest-x-migrations.test.ts`).
 > - **Liga pela tela.** `UAZAPI_ENABLED` saiu: o canal é o módulo da instalação `canal_uazapi` (Administração › Sistema), no molde do `canal_bot`. O módulo decide a OFERTA (aba e rota de conectar respondem 404 desligado); conexão já feita segue atendendo.
 > - **Payloads reais.** Mensagem pelo celular, edição, reação e grupo vieram de capturas públicas (github.com/TitoBahe/uazapi-webhook-events-examples), sanitizadas em `tests/fixtures/uazapi/`. A especificação conferida agora é a **v2.6.9** do OpenAPI.
 > - **O que tem prova.** `pnpm test:db`: install e update do baseline com `ON_ERROR_STOP=1`, 204 regras de isolamento no banco. Typecheck e lint verdes. Testes do canal contra fixtures reais; sabotagem medida: desfazer o conserto da mensagem pelo celular derruba 1 caso de 55, desfazer o desvio de grupo derruba 4 de 55.
-> - **O que tem prova pela tela.** Os 25 casos do roteiro **J69** (`docs/testing/user-journey-map.md`) rodaram na instalação de teste com uma instância paga, de 2026-11-17 a 2026-11-26: 24 passaram e o J69.11 passou em parte (sem localização). Três só passaram depois de consertos (J69.4, J69.10 e J69.18), descritos na própria linha.
+> - **O que tem prova pela tela.** Os 25 casos do roteiro **J75** (`docs/testing/user-journey-map.md`) rodaram na instalação de teste com uma instância paga, de 2026-11-17 a 2026-11-26: 24 passaram e o J75.11 passou em parte (sem localização). Três só passaram depois de consertos (J75.4, J75.10 e J75.18), descritos na própria linha.
 > - **O que NÃO tem prova.** Envio de localização pela tela (o Inbox não o oferece em nenhum canal; existe pela API e pelo MCP); descrição e transcrição de mídia por IA neste canal; o erro 463, que não é provocável sob comando; o IP de saída da região do número; e o critério de LGPD (retenção da uazapi documentada), que não tem documento.
-> - **Instalação de teste:** em `1.116.0+uazapi.a97e572` desde 2026-11-23 (troca só de imagem); o roteiro terminou com a conexão removida (J69.23), então ela está sem conexão uazapi ativa.
+> - **Instalação de teste:** em `1.116.0+uazapi.a97e572` desde 2026-11-23 (troca só de imagem); o roteiro terminou com a conexão removida (J75.23), então ela está sem conexão uazapi ativa.
 > - **Histórico:** as rodadas de 2026-09-28 a 2026-10-14 (renumerações, sincronizações por stash, primeiro teste vivo com instância gratuita) estão no `git log` da branch e na versão 1.1 deste PRD.
 
 ---
@@ -37,21 +37,21 @@ Integrar a **uazapi** como sexto transporte de WhatsApp do DeskcommCRM, ao lado 
 
 - ✅ Registro do provider em `lib/channels/` (tipo, matriz de capabilities, ADAPTERS, session-ref, apresentação). Provider sem linha na matriz não compila (`Record<ProviderDeMensagem, …>`).
 - ✅ Schema: colunas aditivas, CHECKs do provider, índices únicos parciais (instância entre ativas; uma por organização) e dedup que preserva a linha mais antiga. Tripla migration + apêndice + MANIFEST; `pnpm test:db` verde em install e update.
-- ✅ Credencial por conexão: URL do servidor + token da instância, cifrados em `channel_sessions`. Testada com `fetch` simulado (token nunca em claro, webhook registrado antes de salvar, troca de instância). Pela tela: J69.2, J69.3 e J69.22 (troca para instância de outro servidor e volta).
+- ✅ Credencial por conexão: URL do servidor + token da instância, cifrados em `channel_sessions`. Testada com `fetch` simulado (token nunca em claro, webhook registrado antes de salvar, troca de instância). Pela tela: J75.2, J75.3 e J75.22 (troca para instância de outro servidor e volta).
 - ✅ **Trocar o token e remover não dependem do token antigo** (achado do primeiro teste vivo, 2026-10-14: a instância gratuita expirou ~1 h depois de criada, o servidor passou a recusar o token, e a conexão não saía mais da tela — remover pedia ao servidor, com o token morto, que apagasse a instância; o token de outra instância era recusado com "desconecte antes", e Desconectar só aparecia com o número conectado). Agora:
   - credencial recusada (401/403) nas operações de sessão é desfecho com nome (`CredencialRecusadaError`): a tela diz "o servidor recusou o token salvo — troque ou remova", para de consultar e esconde QR/código;
   - **trocar o token** grava na MESMA linha (mesmo canal, mesmo acesso da IA e histórico): mesma instância com token novo, ou OUTRA instância quando o número atual não está conectado. Com o número conectado, a troca de instância é recusada — desconectar primeiro, e desconectar não depende do token estar vivo;
   - **remover** é a exclusão comum da Central (`DELETE /api/v1/channel-sessions/[id]`, com o diálogo que mostra o que fica guardado): desconecta o número na instância em best-effort, rotaciona a URL do webhook e arquiva ou apaga a linha. **A instância não é apagada no serviço**: quem a criou foi o cliente, no painel deles. O webhook do CRM fica nela, apontando para um caminho morto, e a próxima conexão à mesma instância o reaproveita. **Trocar de instância é diferente** (decisão do dono, 2026-11-19): depois de salvar a nova, o CRM apaga o PRÓPRIO webhook da anterior, em best-effort (a anterior costuma estar expirada), e a auditoria `channel.connected` diz se conseguiu (`webhook_da_instancia_anterior`);
   - a conexão removida sai da aba (a tela mostrava a linha arquivada, com botões que respondiam "Este canal foi excluído"). Reconectar depois é linha nova, também para a mesma instância — como no canal por QR; a removida fica arquivada com o histórico dela.
-- ✅ Tela "Conectar uazapi": colar URL e token de uma instância já criada no painel deles, validar na hora, guardar cifrado. Pela tela: J69.2 e J69.3; não há E2E automatizado (ver o item dos testes).
-- ✅ Métodos de sessão no `ChannelAdapter` (novo grupo opcional `sessao?`). Pela tela: J69.4, J69.5, J69.21 e J69.23:
+- ✅ Tela "Conectar uazapi": colar URL e token de uma instância já criada no painel deles, validar na hora, guardar cifrado. Pela tela: J75.2 e J75.3; não há E2E automatizado (ver o item dos testes).
+- ✅ Métodos de sessão no `ChannelAdapter` (novo grupo opcional `sessao?`). Pela tela: J75.4, J75.5, J75.21 e J75.23:
   - `connect(QR|code)`: abre o fluxo de pareamento.
   - `getStatus`: consulta estado (`disconnected`, `connecting`, `connected`, etc.), traduz para o vocabulário do banco (`SCAN_QR_CODE`, `WORKING`, `STOPPED`, `FAILED`).
   - `disconnect`: encerra a sessão, exige novo QR.
   - Sem `delete`: apagar a instância no serviço não é papel do CRM (ver o item acima). Excluir o canal é a rota comum, que desconecta pelo `disconnect`.
-- ✅ Rotas de QR e pareamento que testam se o método existe, reutilizando o `PairingOptions` para WAHA e uazapi. Pela tela: J69.4 (QR) e J69.5 (código).
-- ✅ Webhook: registrado pelo modo AVANÇADO (`action: add|update|delete`) em `lib/channels/uazapi/webhook-remoto.ts` — o modo simples sobrescrevia o webhook que o cliente já tinha na instância. O do CRM é achado pela rota de entrada; o de outra origem nunca é tocado; sobras desta instalação são reaproveitadas. Filtros: `wasSentByApi` sempre, `isGroupYes` enquanto nenhum grupo está ligado. Pela tela: J69.6 e J69.22 (o webhook de outra origem ficou com o mesmo id e a mesma configuração).
-- ✅ Parser + processador normalizado de eventos em `lib/channels/uazapi/`. Pela tela: J69.7 a J69.19:
+- ✅ Rotas de QR e pareamento que testam se o método existe, reutilizando o `PairingOptions` para WAHA e uazapi. Pela tela: J75.4 (QR) e J75.5 (código).
+- ✅ Webhook: registrado pelo modo AVANÇADO (`action: add|update|delete`) em `lib/channels/uazapi/webhook-remoto.ts` — o modo simples sobrescrevia o webhook que o cliente já tinha na instância. O do CRM é achado pela rota de entrada; o de outra origem nunca é tocado; sobras desta instalação são reaproveitadas. Filtros: `wasSentByApi` sempre, `isGroupYes` enquanto nenhum grupo está ligado. Pela tela: J75.6 e J75.22 (o webhook de outra origem ficou com o mesmo id e a mesma configuração).
+- ✅ Parser + processador normalizado de eventos em `lib/channels/uazapi/`. Pela tela: J75.7 a J75.19:
   - Dedup por `(organization_id, messageid)` (não é `id`).
   - Echo (`wasSentByApi:false` + filtro).
   - Grupos (`isGroup:true` → `@g.us`).
@@ -66,7 +66,7 @@ Integrar a **uazapi** como sexto transporte de WhatsApp do DeskcommCRM, ao lado 
   - ✅ **Reação**: recebida pelo módulo único `gravarReacaoDeMensagem` (#2797), enviada por `sendReaction` (`POST /message/react`, só `id` e `text`), `podeReagir: true`.
   - ✅ **Grupo**: vai para `gravarMensagemDeGrupo` (`lib/grupos/`), o mesmo caminho do canal por QR — só grava grupo ligado em Conexões › Grupos, o banco emite `message.group_received` (IA, follow-up e automação não enxergam grupo, salvo `ia_responde`). O adapter tem `listGroups` (paginado, sem participantes) e `setGroupIntake` (filtro `isGroupYes` no webhook desta conexão, com troca confirmada por releitura). Antes, a mensagem de grupo entrava como conversa individual com quem escreveu.
   - **Ignorados de propósito:** presença (o webhook nem a assina), recibo que partiu do próprio número (`IsFromMe`), eventos `groups` (entrar/sair) e tipo sem texto nem mídia (o corpo fica em `webhook_events_log`; o reprocessador automático hoje só atende o WAHA).
-- 🟡 Adapter de envio (`send`, `resolveRecipient`): texto, mídia, contato, localização e reação estão implementados. 463 fica `queued`, abre aviso deduplicado na Central e encerra o job sem reenvio automático; 429 persiste `Retry-After` e agenda o reenvio durável no caminho de agente/automação. Os dois caminhos têm testes unitários. Pela tela: texto, mídia, contato e reação (J69.8, J69.11, J69.14, J69.20); localização e os erros 463 e 429 não.
+- 🟡 Adapter de envio (`send`, `resolveRecipient`): texto, mídia, contato, localização e reação estão implementados. 463 fica `queued`, abre aviso deduplicado na Central e encerra o job sem reenvio automático; 429 persiste `Retry-After` e agenda o reenvio durável no caminho de agente/automação. Os dois caminhos têm testes unitários. Pela tela: texto, mídia, contato e reação (J75.8, J75.11, J75.14, J75.20); localização e os erros 463 e 429 não.
 - 🟡 Métodos opcionais do adapter:
   - `fetchInboundMedia`: chama `POST /message/download`, retorna URL pública por 2 dias.
   - `checkHealth`: `GET /instance/status`.
@@ -74,7 +74,7 @@ Integrar a **uazapi** como sexto transporte de WhatsApp do DeskcommCRM, ao lado 
   - `editMessage` / `revokeMessage`: `POST /message/edit` e `POST /message/delete`.
 - 🟡 Vigia: o `channel-health` (genérico, via `checkHealth` do adapter) **já cobre** o uazapi — corrige o espelho e abre o aviso. O `session-reconciler` (worker) segue só WAHA e **não** religa sessão uazapi; o redrive dele já exclui sessões sem `waha_session_name`. Religar `STOPPED` é decisão em aberto (seção abaixo).
 - ✅ Testes de matriz, vocabulário, isolamento RLS (invariante de banco) e `lint:channels`. `[ ]` E2E: um dublê HTTP local **não serve** aqui — a URL do servidor é entrada do tenant e o app recusa `http:` e IP privado em produção (guarda anti-SSRF); enfraquecê-la só para teste seria pior que não ter o E2E. Ver "Próximos passos".
-- ✅ Módulo da instalação `canal_uazapi` (Administração › Sistema, desligado de fábrica, molde do `canal_bot`): desligado, a aba some e a rota de conectar responde 404 (`app/api/v1/channels/hosted-session/route.test.ts`); conexão já feita segue atendendo. Substitui o antigo `UAZAPI_ENABLED`, que saiu do `.env` — o canônico decidiu que liga/desliga mora na tela. Prova pela tela: J69.1.
+- ✅ Módulo da instalação `canal_uazapi` (Administração › Sistema, desligado de fábrica, molde do `canal_bot`): desligado, a aba some e a rota de conectar responde 404 (`app/api/v1/channels/hosted-session/route.test.ts`); conexão já feita segue atendendo. Substitui o antigo `UAZAPI_ENABLED`, que saiu do `.env` — o canônico decidiu que liga/desliga mora na tela. Prova pela tela: J75.1.
 - ✅ Changelog com fragmento `.changes/` (`pnpm release:conferir` valida a forma). O texto vira nota pública: revisão humana antes do corte.
 
 ### Não entra (V2 ou nunca)
@@ -111,7 +111,7 @@ Tomadas em 2026-11-17: (a) o trabalho fica no **fork**, atualizado com o canôni
 Em aberto:
 
 1. **Religar sessão `STOPPED` sozinho?** `STOPPED` mistura `disconnected` (quase sempre deslogado — `connect` só gera um QR novo, que expira e volta a `STOPPED`, alternando estados e gerando aviso à toa) e `hibernated` (sem endpoint de reativação). **Recomendação:** não religar automaticamente; o `channel-health` já avisa e a pessoa clica em "Gerar QR Code". Implementado assim.
-2. **Criar a instância pela tela com o `admintoken`.** Tira o passo "vá ao painel da uazapi", mas o `admintoken` abre o SERVIDOR inteiro (todas as instâncias, inclusive as que não são do CRM). **Recomendação:** depois do roteiro J69; se entrar, guardado só no nível da instalação (/admin/sistema), nunca por empresa.
+2. **Criar a instância pela tela com o `admintoken`.** Tira o passo "vá ao painel da uazapi", mas o `admintoken` abre o SERVIDOR inteiro (todas as instâncias, inclusive as que não são do CRM). **Recomendação:** depois do roteiro J75; se entrar, guardado só no nível da instalação (/admin/sistema), nunca por empresa.
 
 ---
 
@@ -360,7 +360,7 @@ Capturas versionadas em `evidence/canal-uazapi/`, e o que cada uma prova:
 
 ## Próximos passos
 
-1. **Rodar o roteiro J69** (`docs/testing/user-journey-map.md`) na instalação de teste, com uma instância PAGA (a gratuita expira em ~1 h). Cada caso que falhar: capturar o payload real daquele evento, virar fixture sanitizada e teste antes do conserto. Os casos de uso do dono entram como `J69.25+`.
+1. **Rodar o roteiro J75** (`docs/testing/user-journey-map.md`) na instalação de teste, com uma instância PAGA (a gratuita expira em ~1 h). Cada caso que falhar: capturar o payload real daquele evento, virar fixture sanitizada e teste antes do conserto. Os casos de uso do dono entram como `J75.25+`.
 2. **Remover a conexão também tira o webhook do CRM da instância** (hoje o endereço gira e o webhook antigo fica respondendo 404 até a próxima conexão, que o reaproveita). `removerWebhookDaConexao` já existe; falta a rota de exclusão chamá-lo por um método opcional da sessão.
 3. **Paridade com o que o canônico já consome** e o canal ainda não implementa: `numeroTemConta` (`/chat/check`), foto/nome do contato (`/chat/details`), agenda (`listPhonebook` via `/contacts/list`), Status (`publishStatus` via `/send/status`), menções em grupo. Cada um vira `true` na matriz junto com o método.
 4. **A entrada "responde antes de processar"** (`CANAIS_QUE_RESPONDEM_ANTES`) e o reprocessamento pelo cron `webhook-replay` hoje servem só ao intermediado: estender a este canal, que entrega poucas vezes.

@@ -1,5 +1,6 @@
 import { ApiError } from "@/lib/api/types";
 import { OrgNaoOperanteError } from "@/lib/organizacao/operante";
+import { CHAVE_DA_FALHA_DE_ENVIO, falhaPermanenteNaMensagem } from "@/lib/channels/falha-de-envio";
 import { instanteDoBanco } from "@/lib/tempo/agora";
 import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -9,7 +10,7 @@ export type SendLedgerStatus = "requested" | "accepted" | "queued" | "vetoed" | 
 export type SendOutcome =
   | { kind: "sent"; idempotencyKey: string; crmMessageId: string }
   | {
-      kind: "already_sent" | "failed";
+      kind: "already_sent";
       idempotencyKey: string;
       crmMessageId: string | null;
     }
@@ -21,8 +22,52 @@ export type SendOutcome =
       /** false deixa a mensagem queued, mas encerra este job sem reenviar. */
       retryable?: boolean;
     }
+  | {
+      kind: "failed";
+      idempotencyKey: string;
+      crmMessageId: string | null;
+      /**
+       * O canal recusou ESTE conteúdo em definitivo (`lib/channels/falha-de-envio.ts`):
+       * re-tentar o turno só repetiria a recusa. `false` = transitória — a fila
+       * re-tenta, como sempre.
+       */
+      permanente: boolean;
+    }
   | { kind: "blocked"; idempotencyKey: string };
-export type Intent = { tenantId: string; leadId: string | null; jobId: string; seq: number; body: string };
+/**
+ * A linha de `messages` que o ledger lê: o status, a natureza da recusa (só na
+ * `failed`) e o prazo de nova tentativa que o canal pediu (só na `queued`).
+ */
+export type MensagemDoLedger = {
+  id: string;
+  status: string;
+  metadata?: unknown;
+  retryAfterAt?: string | null;
+  /** false deixa a mensagem queued, mas encerra este job sem reenviar. */
+  retryable?: boolean;
+};
+/**
+ * A intenção de uma MENSAGEM FÍSICA no ledger.
+ *
+ * `seq` é o contador do TURNO (quem manda no `channel.send` é quem sabe o
+ * número), e `(jobId, seq)` é a identidade exactly-once da linha.
+ *
+ * `envioSeq` (migration 9407) é a FRONTEIRA do envio: o `seq` da primeira
+ * bolha do `send_message` a que esta linha pertence. O `seq` sozinho não separa
+ * dois envios do mesmo job — ele cresce entre eles —, e o reprocesso da saída
+ * configurável precisa das bolhas DESTE envio, não do turno (#4370, medido pelo
+ * mantenedor nos cenários B e C). Opcional de propósito: quem envia UMA
+ * mensagem por job (follow-up) não tem o que separar, e gravar NULL cai na
+ * régua anterior, que ali é idêntica.
+ */
+export type Intent = {
+  tenantId: string;
+  leadId: string | null;
+  jobId: string;
+  seq: number;
+  envioSeq?: number;
+  body: string;
+};
 export type Row = {
   id: string;
   status: SendLedgerStatus;
@@ -34,23 +79,22 @@ export type Row = {
    * sintetizado ainda").
    */
   media_storage_path?: string | null;
+  /** Opcional no TYPE pela mesma razão de `media_storage_path`: dublês antigos não o têm. */
+  body_hash?: string | null;
 };
-export type LedgerMessage = {
+/** A linha crua do caminho `pg`: a projeção de `metadata` e o prazo como texto. */
+type LinhaDoLedger = {
   id: string;
   status: string;
-  retryAfterAt?: string | null;
-  retryable?: boolean;
-};
-type MessageRetryRow = {
-  id: string;
-  status: string;
+  metadata: unknown;
   retry_after_at: string | null;
   retry_strategy: string | null;
 };
-function lerMensagemDoLedger(row: MessageRetryRow): LedgerMessage {
+function lerMensagemDoLedger(row: LinhaDoLedger): MensagemDoLedger {
   return {
     id: row.id,
     status: row.status,
+    metadata: row.metadata,
     retryAfterAt: instanteDoBanco(row.retry_after_at),
     retryable: row.retry_strategy !== "manual",
   };
@@ -62,8 +106,9 @@ export interface LedgerStore {
   /** Pela PK primeiro: o envio grava `messages.id = chave` (`internalMessageId`). O
    * `metadata->>'idempotency_key'` não tem índice e só alcança linha gravada antes
    * dessa convenção, então fica de reserva para quando a PK não acha. Os dois
-   * caminhos devolvem o prazo de nova tentativa que o canal pediu (`retry_after_at`). */
-  message(org: string, key: string): Promise<LedgerMessage | null>;
+   * caminhos devolvem a natureza da recusa e o prazo de nova tentativa que o
+   * canal pediu (`retry_after_at`). */
+  message(org: string, key: string): Promise<MensagemDoLedger | null>;
   update(
     org: string,
     key: string,
@@ -98,7 +143,8 @@ export function bodyHash(body: string): string {
 type ResolucaoDeChave =
   | { kind: "key"; key: string; row: Row | null }
   | { kind: "already_sent"; key: string; crmMessageId: string | null }
-  | { kind: "blocked"; key: string };
+  | { kind: "blocked"; key: string }
+  | { kind: "failed_permanent"; key: string; crmMessageId: string | null };
 
 export async function resolverChaveDoLedger(
   store: LedgerStore,
@@ -116,7 +162,18 @@ export async function resolverChaveDoLedger(
     if (prior.status === "accepted")
       return { kind: "already_sent", key: prior.id, crmMessageId: prior.crm_message_id };
     if (prior.status === "vetoed") return { kind: "blocked", key: prior.id };
-    if (prior.status === "failed") return { kind: "key", key: await store.rotate(input, hash), row: null };
+    if (prior.status === "failed") {
+      // A MESMA intenção, com o MESMO corpo, já foi recusada em definitivo pelo
+      // canal: mandar de novo só deixaria outro balão vermelho na conversa. O
+      // desfecho é o que já se sabe — nada sai. Corpo diferente é pedido novo
+      // (o turno re-rodado escreveu outra coisa) e segue rotacionando.
+      if (prior.body_hash === hash) {
+        const recusada = await store.message(input.tenantId, prior.crm_message_id ?? prior.id);
+        if (recusada?.status === "failed" && falhaPermanenteNaMensagem(recusada.metadata))
+          return { kind: "failed_permanent", key: prior.id, crmMessageId: recusada.id };
+      }
+      return { kind: "key", key: await store.rotate(input, hash), row: null };
+    }
     return { kind: "key", key: prior.id, row: prior };
   }
 }
@@ -127,18 +184,15 @@ export async function resolverChaveDoLedger(
 export async function sendWithLedger(
   store: LedgerStore,
   input: Intent,
-  send: (key: string, messageId: string) => Promise<{
-    id: string;
-    status: string;
-    retryAfterAt?: string | null;
-    retryable?: boolean;
-  }>,
+  send: (key: string, messageId: string) => Promise<MensagemDoLedger>,
 ): Promise<SendOutcome> {
   const hash = bodyHash(input.body);
   const resolucao = await resolverChaveDoLedger(store, input, hash);
   if (resolucao.kind === "already_sent")
     return { kind: "already_sent", idempotencyKey: resolucao.key, crmMessageId: resolucao.crmMessageId };
   if (resolucao.kind === "blocked") return { kind: "blocked", idempotencyKey: resolucao.key };
+  if (resolucao.kind === "failed_permanent")
+    return { kind: "failed", idempotencyKey: resolucao.key, crmMessageId: resolucao.crmMessageId, permanente: true };
   const key = resolucao.key;
   // Chave saída de `create` ou `rotate` é um uuid que acabou de nascer (`row`
   // null): nenhuma mensagem pode carregá-la ainda. Procurar seria uma leitura
@@ -166,24 +220,29 @@ export async function sendWithLedger(
     : message.status === "failed"
       ? "failed"
       : "queued";
+  const permanente = status === "failed" && falhaPermanenteNaMensagem(message.metadata);
   await store.update(
     input.tenantId,
     key,
     status,
     message.id,
-    status === "failed" ? "handler marcou a mensagem como failed" : null,
+    status !== "failed"
+      ? null
+      : permanente
+        ? "canal recusou a mensagem em definitivo — não re-tentar o mesmo conteúdo"
+        : "handler marcou a mensagem como failed",
   );
+  if (status === "accepted") return { kind: "sent", idempotencyKey: key, crmMessageId: message.id };
+  if (status === "failed") return { kind: "failed", idempotencyKey: key, crmMessageId: message.id, permanente };
   const retryAt = message.retryAfterAt ? Date.parse(message.retryAfterAt) : Number.NaN;
   const retryAfterMs = Number.isFinite(retryAt) ? Math.max(0, retryAt - Date.now()) : undefined;
-  return status === "accepted"
-    ? { kind: "sent", idempotencyKey: key, crmMessageId: message.id }
-    : {
-        kind: status,
-        idempotencyKey: key,
-        crmMessageId: message.id,
-        ...(status === "queued" && retryAfterMs !== undefined ? { retryAfterMs } : {}),
-        ...(status === "queued" && message.retryable === false ? { retryable: false } : {}),
-      };
+  return {
+    kind: "queued",
+    idempotencyKey: key,
+    crmMessageId: message.id,
+    ...(retryAfterMs !== undefined ? { retryAfterMs } : {}),
+    ...(message.retryable === false ? { retryable: false } : {}),
+  };
 }
 /** Reconcilia um recibo já existente sem criar intenção nem chamar o canal.
  * Consumidores determinísticos consultam isto antes dos gates de um NOVO envio. */
@@ -203,8 +262,12 @@ export function pgSendLedger(db: Queryable): LedgerStore {
   return {
     async create(i, hash) {
       const { rows } = await db.query<{ id: string }>(
-        "insert into send_ledger (organization_id, contact_id, job_id, seq, body_hash) values ($1, $2, $3, $4, $5) returning id",
-        [i.tenantId, i.leadId, i.jobId, i.seq, hash],
+        // `envio_seq` na ESCRITA (#4370, migration 9407): a fronteira do envio
+        // tem de estar na linha antes do envio sair. Gravá-la depois deixaria o
+        // envio interrompido por crash — justamente o que o reprocesso atende —
+        // sem a marca, e o reprocesso voltaria a ler o turno inteiro.
+        "insert into send_ledger (organization_id, contact_id, job_id, seq, envio_seq, body_hash) values ($1, $2, $3, $4, $5, $6) returning id",
+        [i.tenantId, i.leadId, i.jobId, i.seq, i.envioSeq ?? null, hash],
       );
       if (!rows[0]) throw new Error("send_ledger_insert_missing");
       return rows[0].id;
@@ -230,16 +293,20 @@ export function pgSendLedger(db: Queryable): LedgerStore {
       return rows[0].id;
     },
     async message(org, key) {
+      // Do `metadata` saem só a natureza da recusa e o prazo que o canal pediu —
+      // o resto (PII de contato compartilhado, botões) não tem por que atravessar
+      // o ledger.
       const colunas =
-        "id,status,metadata->>'retry_after_at' as retry_after_at,metadata->>'retry_strategy' as retry_strategy";
-      const { rows } = await db.query<MessageRetryRow>(
+        "id,status,jsonb_build_object($3::text, metadata->($3::text)) as metadata," +
+        "metadata->>'retry_after_at' as retry_after_at,metadata->>'retry_strategy' as retry_strategy";
+      const { rows } = await db.query<LinhaDoLedger>(
         `select ${colunas} from messages where organization_id=$1 and id=$2`,
-        [org, key],
+        [org, key, CHAVE_DA_FALHA_DE_ENVIO],
       );
       if (rows[0]) return lerMensagemDoLedger(rows[0]);
-      const legado = await db.query<MessageRetryRow>(
+      const legado = await db.query<LinhaDoLedger>(
         `select ${colunas} from messages where organization_id=$1 and metadata->>'idempotency_key'=$2 limit 1`,
-        [org, key],
+        [org, key, CHAVE_DA_FALHA_DE_ENVIO],
       );
       return legado.rows[0] ? lerMensagemDoLedger(legado.rows[0]) : null;
     },
@@ -259,6 +326,19 @@ export function pgSendLedger(db: Queryable): LedgerStore {
     },
   };
 }
+/** A linha do PostgREST (`falha_de_envio` como coluna) no formato do caminho `pg`. */
+const COLUNAS_DO_POSTGREST =
+  `id,status,${CHAVE_DA_FALHA_DE_ENVIO}:metadata->${CHAVE_DA_FALHA_DE_ENVIO},` +
+  "retry_after_at:metadata->>retry_after_at,retry_strategy:metadata->>retry_strategy";
+function comNatureza(linha: Record<string, unknown>): MensagemDoLedger {
+  return lerMensagemDoLedger({
+    id: String(linha.id),
+    status: String(linha.status),
+    metadata: { [CHAVE_DA_FALHA_DE_ENVIO]: linha[CHAVE_DA_FALHA_DE_ENVIO] ?? null },
+    retry_after_at: typeof linha.retry_after_at === "string" ? linha.retry_after_at : null,
+    retry_strategy: typeof linha.retry_strategy === "string" ? linha.retry_strategy : null,
+  });
+}
 export function supabaseSendLedger(db: SupabaseClient): LedgerStore {
   return {
     async create(i, hash) {
@@ -269,6 +349,8 @@ export function supabaseSendLedger(db: SupabaseClient): LedgerStore {
           contact_id: i.leadId,
           job_id: i.jobId,
           seq: i.seq,
+          // Fronteira do envio na ESCRITA — o porquê está em `pgSendLedger.create`.
+          envio_seq: i.envioSeq ?? null,
           body_hash: hash,
         })
         .select("id")
@@ -279,7 +361,7 @@ export function supabaseSendLedger(db: SupabaseClient): LedgerStore {
     async find(i) {
       const { data, error } = await db
         .from("send_ledger")
-        .select("id,status,crm_message_id,media_storage_path")
+        .select("id,status,crm_message_id,media_storage_path,body_hash")
         .eq("organization_id", i.tenantId)
         .eq("job_id", i.jobId)
         .eq("seq", i.seq)
@@ -310,34 +392,25 @@ export function supabaseSendLedger(db: SupabaseClient): LedgerStore {
       return data.id;
     },
     async message(org, key) {
-      const deLinha = (linha: { id: string; status: string; metadata: unknown }) => {
-        const metadata = linha.metadata as Record<string, unknown> | null;
-        return lerMensagemDoLedger({
-          id: linha.id,
-          status: linha.status,
-          // Texto do jsonb, mas a régua é a mesma de toda leitura de data do banco.
-          retry_after_at: instanteDoBanco(metadata?.retry_after_at),
-          retry_strategy:
-            typeof metadata?.retry_strategy === "string" ? metadata.retry_strategy : null,
-        });
-      };
+      // `metadata->falha_de_envio` vem com o nome da chave, e o prazo como texto —
+      // o leitor central recebe o mesmo formato do caminho `pg`.
       const porId = await db
         .from("messages")
-        .select("id,status,metadata")
+        .select(COLUNAS_DO_POSTGREST)
         .eq("organization_id", org)
         .eq("id", key)
         .maybeSingle();
       if (porId.error) throw porId.error;
-      if (porId.data) return deLinha(porId.data);
+      if (porId.data) return comNatureza(porId.data as unknown as Record<string, unknown>);
       const { data, error } = await db
         .from("messages")
-        .select("id,status,metadata")
+        .select(COLUNAS_DO_POSTGREST)
         .eq("organization_id", org)
         .eq("metadata->>idempotency_key", key)
         .limit(1)
         .maybeSingle();
       if (error) throw error;
-      return data ? deLinha(data) : null;
+      return data ? comNatureza(data as unknown as Record<string, unknown>) : null;
     },
     async update(org, key, status, id, errorText) {
       const { error } = await db

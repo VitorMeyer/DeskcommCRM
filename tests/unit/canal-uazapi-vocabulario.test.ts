@@ -13,7 +13,7 @@ import { CHANNEL_SESSION_REF_COLUMNS, resolveSessionRef } from "@/lib/channels/s
 import { fonteDeTemplates } from "@/lib/channels/templates-fonte";
 
 const UAZAPI = "uazapi" as const;
-const MIGRATION = "supabase/migrations/20261117180233_9412_canal_uazapi.sql";
+const MIGRATION = "supabase/migrations/20261126220705_9500_canal_uazapi.sql";
 
 describe("canal uazapi — vocabulário e seam", () => {
   it("declara perfil de canal livre, com risco de banimento e grupos", () => {
@@ -60,7 +60,7 @@ describe("canal uazapi — vocabulário e seam", () => {
 
     const migration = readFileSync(MIGRATION, "utf8");
     expect(migration).toContain("add column if not exists uazapi_instance_id");
-    expect(migration).toMatch(/provider = 'uazapi' and uazapi_instance_id is not null/);
+    expect(migration).toMatch(/provider = 'uazapi'\s+and uazapi_instance_id\s+is not null/);
     expect(migration).toContain("'uazapi'");
     // A migration se descreve no PRÓPRIO cabeçalho; o MANIFEST.md é histórico e
     // não recebe linha nova (`tests/unit/manifest-x-migrations.test.ts`).
@@ -72,7 +72,7 @@ describe("canal uazapi — vocabulário e seam", () => {
     const migration = readFileSync(MIGRATION, "utf8");
     // Um drop+add com a lista antiga, rodando depois da 9342, tiraria o robô do vocabulário.
     expect(migration).toMatch(/channel_sessions_provider_check[\s\S]{0,400}'telegram'/);
-    expect(migration).toMatch(/provider = 'telegram' and telegram_bot_id is not null/);
+    expect(migration).toMatch(/provider = 'telegram'\s+and telegram_bot_id\s+is not null/);
     expect(migration).toMatch(/webhook_events_log_provider_check check \(provider in \([\s\S]*'telegram'/);
     expect(migration).toMatch(/'stripe', 'asaas'/);
   });

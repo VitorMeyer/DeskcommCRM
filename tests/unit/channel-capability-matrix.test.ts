@@ -26,6 +26,7 @@ const PROVIDERS = [
   "datafy",
   "telegram",
   "uazapi",
+  "webchat",
 ] as const satisfies readonly ProviderDeMensagem[];
 
 /**
@@ -54,6 +55,7 @@ const CAPABILITIES = [
   "phonebook",
   "statusUpdates",
   "reportaConversao",
+  "marcaLidasPorMensagem",
 ] as const;
 
 describe("matriz capability × provider é exaustiva", () => {

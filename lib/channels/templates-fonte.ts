@@ -52,6 +52,9 @@ const FONTE: Record<ProviderDeMensagem, FonteDeTemplates | null> = {
   // para um problema que este canal não tem.
   telegram: null,
   uazapi: null,
+  // Chat no site (Spec 36): texto livre na conversa aberta pelo visitante. Não há
+  // definição aprovada a listar.
+  webchat: null,
 };
 
 /** `null` quando este canal não trabalha com definições aprovadas. */

@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { countAs, sql, writeCountAs } from "./gov-helpers";
 
 /**
- * 9412 · o canal hospedado por instância, cobrado no banco que o CLONE recebe.
+ * 9500 · o canal hospedado por instância, cobrado no banco que o CLONE recebe.
  *
  * Lê o Postgres descartável que nasce do `supabase/baseline.sql` — o arquivo que
  * o self-hoster aplica. Migration que existe só em `migrations/` não chega a ele.
@@ -81,7 +81,7 @@ function limpar(): void {
   sql(`delete from public.channel_sessions where organization_id in ('${ORG_A}', '${ORG_B}')`);
 }
 
-describe("9412 · a sessão hospedada é uma linha completa ou não existe", () => {
+describe("9500 · a sessão hospedada é uma linha completa ou não existe", () => {
   it("o vocabulário do banco conhece o provider (sessão e arquivo de webhooks)", () => {
     seed();
     expect(inserir(ORG_A)).toContain("ok");
@@ -106,7 +106,7 @@ describe("9412 · a sessão hospedada é uma linha completa ou não existe", () 
   });
 });
 
-describe("9412 · a instância é única entre as ativas", () => {
+describe("9500 · a instância é única entre as ativas", () => {
   it("duas ORGANIZAÇÕES não podem ter a mesma instância no mesmo servidor", () => {
     seed();
     limpar();
@@ -144,7 +144,7 @@ describe("9412 · a instância é única entre as ativas", () => {
   });
 });
 
-describe("9412 · isolamento entre tenants", () => {
+describe("9500 · isolamento entre tenants", () => {
   it("admin da org B NÃO vê, NÃO altera e NÃO cria sessão com o organization_id da org A", () => {
     seed();
     limpar();
@@ -180,8 +180,8 @@ describe("9412 · isolamento entre tenants", () => {
   });
 });
 
-describe("9412 · o apêndice do baseline cura o clone que já tem duplicata", () => {
-  const MARCA = "-- ---- canal hospedado: instância única e ativa (migration 9412) ----";
+describe("9500 · o apêndice do baseline cura o clone que já tem duplicata", () => {
+  const MARCA = "-- ---- canal hospedado: instância única e ativa (migration 9500) ----";
 
   /**
    * O bloco EXTRAÍDO do arquivo, pela ÚLTIMA ocorrência do rótulo. O baseline é

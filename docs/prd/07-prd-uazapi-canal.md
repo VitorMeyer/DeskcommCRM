@@ -11,7 +11,7 @@
 > - **O que tem prova.** `pnpm test:db`: install e update do baseline com `ON_ERROR_STOP=1`, 204 regras de isolamento no banco. Typecheck e lint verdes. Testes do canal contra fixtures reais; sabotagem medida: desfazer o conserto da mensagem pelo celular derruba 1 caso de 55, desfazer o desvio de grupo derruba 4 de 55.
 > - **O que tem prova pela tela.** Os 25 casos do roteiro **J75** (`docs/testing/user-journey-map.md`) rodaram na instalação de teste com uma instância paga, de 2026-11-17 a 2026-11-26: 24 passaram e o J75.11 passou em parte (sem localização). Três só passaram depois de consertos (J75.4, J75.10 e J75.18), descritos na própria linha.
 > - **O que NÃO tem prova.** Envio de localização pela tela (o Inbox não o oferece em nenhum canal; existe pela API e pelo MCP); descrição e transcrição de mídia por IA neste canal; o erro 463, que não é provocável sob comando; o IP de saída da região do número; e o critério de LGPD (retenção da uazapi documentada), que não tem documento.
-> - **Instalação de teste:** em `1.116.0+uazapi.a97e572` desde 2026-11-23 (troca só de imagem); o roteiro terminou com a conexão removida (J75.23), então ela está sem conexão uazapi ativa.
+> - **Instalação de teste:** em `1.126.0+uazapi.4810319` desde 2026-11-27 (baseline desta branch aplicado na 1ª passada, sem erro inesperado; as três listas de provider conferidas no banco); o roteiro terminou com a conexão removida (J75.23), então ela está sem conexão uazapi ativa.
 > - **Histórico:** as rodadas de 2026-09-28 a 2026-10-14 (renumerações, sincronizações por stash, primeiro teste vivo com instância gratuita) estão no `git log` da branch e na versão 1.1 deste PRD.
 
 ---

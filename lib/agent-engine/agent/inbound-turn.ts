@@ -7498,7 +7498,15 @@ async function executarTurnoDoAgente(
       }
     }
 
-    const enviosNaFila = outcomes.filter((outcome) => outcome.kind === 'queued');
+    // Turno de ATENDIMENTO: a mensagem em fila (429 com prazo, 463 que espera a
+    // pessoa) reagenda ou encerra o job aqui. O turno de FOLLOW-UP não passa por
+    // isto: lá o desfecho é do motor do fluxo, que lê o ledger
+    // (`resultadoDoEnvioDoFollowup` → `followup_message_not_sent`) e registra a
+    // espera do canal no dossiê — reagendar o job daqui tiraria a lease dele no
+    // meio do passo (`tests/invariants/followup-turn-bridge.test.ts`).
+    const enviosNaFila = input.historicoDoFollowup
+      ? []
+      : outcomes.filter((outcome) => outcome.kind === 'queued');
     if (enviosNaFila.length > 0) {
       const todosPodemTentar = enviosNaFila.every((outcome) => outcome.retryable !== false);
       const delayMs = todosPodemTentar

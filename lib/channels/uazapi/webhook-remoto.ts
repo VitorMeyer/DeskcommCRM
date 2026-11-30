@@ -31,8 +31,16 @@ import type { RequisitarUazapi } from "./http";
 
 export const ROTA_DE_ENTRADA = "/api/v1/webhooks/channel/";
 
-/** Sem `presence`: cada "digitando…" viraria uma linha no arquivo de webhooks, para um evento que o CRM ignora. */
-export const EVENTOS_ASSINADOS = ["messages", "messages_update", "connection"] as const;
+/**
+ * Sem `presence`: cada "digitando…" viraria uma linha no arquivo de webhooks, para um evento que o CRM ignora.
+ *
+ * `history` entra pelo pareamento: a instância guarda só ~7 dias de mensagens
+ * (medido em 2026-11-27, PRD 07), então o histórico de 90 dias que o celular
+ * manda ao ler o QR existe só nesses lotes. Enquanto a importação não existe, o
+ * leitor (`envelope.ts`) não processa nenhum lote: eles ficam no arquivo de
+ * webhooks, que é esvaziado em 7 dias, para medir o formato real.
+ */
+export const EVENTOS_ASSINADOS = ["messages", "messages_update", "connection", "history"] as const;
 
 const SEM_ECO_DA_API = "wasSentByApi";
 const SEM_GRUPO = "isGroupYes";

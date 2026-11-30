@@ -46,7 +46,7 @@
     { "from": "uazapi-api", "to": "handler-envio", "label": "erro 463 manual ou 429 com Retry-After" },
     { "from": "handler-envio", "to": "fila-envio", "label": "persiste estratégia e prazo de retry" },
     { "from": "fila-envio", "to": "central", "label": "463 gera aviso deduplicado; 429 reagenda job" },
-    { "from": "uazapi-api", "to": "webhook", "label": "messages / messages_update / connection (presença não é assinada)" },
+    { "from": "uazapi-api", "to": "webhook", "label": "messages / messages_update / connection / history (presença não é assinada; lote de histórico só é arquivado)" },
     { "from": "webhook", "to": "parser", "label": "sessão resolvida pelo token opaco" },
     { "from": "parser", "to": "ingest", "label": "mensagem estruturada ou recibo" },
     { "from": "ingest", "to": "mensagens", "label": "dedup e gravação org-owned" },

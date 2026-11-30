@@ -184,7 +184,9 @@ describe("salvarUazapiSession", () => {
       // Conexão nova não tem grupo ligado: o servidor nem entrega mensagem de grupo.
       excludeMessages: ["wasSentByApi", "isGroupYes"],
     });
-    expect(corpo.events).toEqual(["messages", "messages_update", "connection"]);
+    // `history` precisa estar assinado ANTES do QR: a instância guarda ~7 dias
+    // de mensagens, e o histórico do celular só existe nos lotes do pareamento.
+    expect(corpo.events).toEqual(["messages", "messages_update", "connection", "history"]);
     expect(corpo.events).not.toContain("presence");
     // a ordem importa: o estado `connected` nunca promete entrada que falhou
     const ordem = fetchSpy.mock.calls.map(([u, i]) => `${i?.method ?? "GET"} ${String(u).split("/").pop()}`);

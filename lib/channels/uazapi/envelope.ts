@@ -116,6 +116,15 @@ export function lerEnvelopeUazapi(rawBody: string): UazapiEnvelopeResult {
   if (!checked.success) return { ok: false, reason: "contract_violation" };
 
   const root = checked.data;
+  // ─── HISTÓRICO ──────────────────────────────────────────────────────────
+  // Lote do pareamento ou de um pedido de histórico: `EventType: "history"` com
+  // `event` dizendo o conteúdo — inclusive `event: "messages"`, com um array
+  // `messages` de conversas antigas. Nada ali é mensagem NOVA: ler um lote como
+  // `messages` faria a IA responder fala de meses atrás. Sai antes de qualquer
+  // outra leitura, para que nenhuma mudança na ordem de `eventName` o alcance.
+  // Até a importação existir, o lote só fica no arquivo do webhook.
+  if (str(root.EventType) === "history")
+    return { ok: true, event: { kind: "ignored", reason: "historico_so_arquivado" } };
   const eventName = str(root.EventType) ?? str(obj(root.event)?.Type) ?? str(root.event);
   if (eventName === "messages_update") {
     const inner = obj(root.event);

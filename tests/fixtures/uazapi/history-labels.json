@@ -1,0 +1,64 @@
+{
+  "event": "labels",
+  "owner": "15555550001",
+  "labels": [
+    {
+      "id": "id-de-teste-7",
+      "name": "Nome de teste 42",
+      "color": 0,
+      "owner": "15555550001",
+      "created": "",
+      "labelid": "texto de teste 85",
+      "updated": "",
+      "colorHex": "texto de teste 86"
+    },
+    {
+      "id": "id-de-teste-8",
+      "name": "Nome de teste 43",
+      "color": 1,
+      "owner": "15555550001",
+      "created": "",
+      "labelid": "texto de teste 87",
+      "updated": "",
+      "colorHex": "texto de teste 88"
+    },
+    {
+      "id": "id-de-teste-9",
+      "name": "Nome de teste 44",
+      "color": 0,
+      "owner": "15555550001",
+      "created": "",
+      "labelid": "texto de teste 89",
+      "updated": "",
+      "colorHex": "texto de teste 86"
+    },
+    {
+      "id": "id-de-teste-10",
+      "name": "Nome de teste 45",
+      "color": 0,
+      "owner": "15555550001",
+      "created": "",
+      "labelid": "texto de teste 90",
+      "updated": "",
+      "colorHex": "texto de teste 86"
+    },
+    {
+      "id": "id-de-teste-11",
+      "name": "Nome de teste 46",
+      "color": 0,
+      "owner": "15555550001",
+      "created": "",
+      "labelid": "texto de teste 91",
+      "updated": "",
+      "colorHex": "texto de teste 86"
+    }
+  ],
+  "BaseUrl": "https://uazapi.example.test",
+  "EventType": "history",
+  "batchTotal": 1,
+  "request_id": "id-de-teste-1",
+  "batchNumber": 1,
+  "instanceName": "Nome de teste 39",
+  "batchChunkOrder": 2,
+  "batchHistoryStatus": "loading"
+}

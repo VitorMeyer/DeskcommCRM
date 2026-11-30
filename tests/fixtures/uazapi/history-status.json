@@ -1,0 +1,12 @@
+{
+  "event": "status",
+  "owner": "15555550001",
+  "BaseUrl": "https://uazapi.example.test",
+  "EventType": "history",
+  "batchTotal": 1,
+  "request_id": "id-de-teste-1",
+  "batchNumber": 1,
+  "instanceName": "Nome de teste 39",
+  "batchChunkOrder": 3,
+  "batchHistoryStatus": "complete"
+}

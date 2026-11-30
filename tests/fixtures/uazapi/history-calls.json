@@ -1,0 +1,50 @@
+{
+  "calls": [
+    {
+      "callID": "texto de teste 83",
+      "isVideo": false,
+      "callType": 0,
+      "duration": 20,
+      "isDndMode": false,
+      "startTime": 1796058425,
+      "callResult": 0,
+      "isIncoming": true,
+      "participants": [
+        {
+          "userJID": "9000000000036@lid",
+          "callResult": 0
+        }
+      ],
+      "silenceReason": 0,
+      "callCreatorJID": "9000000000036@lid"
+    },
+    {
+      "callID": "texto de teste 84",
+      "isVideo": false,
+      "callType": 0,
+      "duration": 21,
+      "isDndMode": false,
+      "startTime": 1796039888,
+      "callResult": 0,
+      "isIncoming": true,
+      "participants": [
+        {
+          "userJID": "9000000000036@lid",
+          "callResult": 0
+        }
+      ],
+      "silenceReason": 0,
+      "callCreatorJID": "9000000000036@lid"
+    }
+  ],
+  "event": "calls",
+  "owner": "15555550001",
+  "BaseUrl": "https://uazapi.example.test",
+  "EventType": "history",
+  "batchTotal": 1,
+  "request_id": "id-de-teste-1",
+  "batchNumber": 1,
+  "instanceName": "Nome de teste 39",
+  "batchChunkOrder": 1,
+  "batchHistoryStatus": "loading"
+}

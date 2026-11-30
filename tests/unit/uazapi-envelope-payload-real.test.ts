@@ -172,3 +172,34 @@ describe("recibo de mensagem nossa num grupo (`GroupReceipts`, lido ao vivo em 2
   });
 });
 
+
+describe("lotes reais do histórico do pareamento (2026-11-30)", () => {
+  const LOTES = [
+    "history-messages-lote-a",
+    "history-messages-lote-b",
+    "history-chats",
+    "history-calls",
+    "history-labels",
+    "history-status",
+  ];
+
+  it.each(LOTES)("%s só é arquivado: nenhum lote vira mensagem, ligação ou conversa nova", (nome) => {
+    expect(lerEnvelopeUazapi(fixture(nome))).toEqual({
+      ok: true,
+      event: { kind: "ignored", reason: "historico_so_arquivado" },
+    });
+  });
+
+  it("uma mensagem do lote, embrulhada como evento ao vivo, SERIA lida como mensagem — é o guarda que a segura", () => {
+    // Prova que o lote carrega mensagens completas: sem `EventType: "history"`,
+    // a primeira delas passaria pelo leitor ao vivo. O teste acima só vale
+    // porque o guarda olha o `EventType` antes de qualquer outra leitura.
+    const lote = JSON.parse(fixture("history-messages-lote-a")) as {
+      messages: Array<Record<string, unknown>>;
+    };
+    const conversa = lote.messages.find((m) => m.messageType === "Conversation" && m.isGroup === false);
+    if (!conversa) throw new Error("a fixture deveria ter uma conversa individual");
+    const r = lerEnvelopeUazapi(JSON.stringify({ EventType: "messages", message: conversa }));
+    expect(r).toMatchObject({ ok: true, event: { kind: "message" } });
+  });
+});

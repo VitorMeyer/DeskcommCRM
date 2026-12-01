@@ -34,7 +34,9 @@
     { "id": "modulo", "lane": "operacao", "col": 1, "type": "ui", "label": "Administração › Sistema: módulo canal_uazapi (oferta da aba e da rota de conectar)" },
     { "id": "webhook-remoto", "lane": "app", "col": 2, "type": "service", "label": "Webhook da conexão na instância: modo avançado, só o do CRM, filtro isGroupYes" },
     { "id": "grupos", "lane": "app", "col": 6, "type": "service", "label": "Caminho único de grupo (lib/grupos): só grupo ligado; message.group_received" },
-    { "id": "reacao", "lane": "app", "col": 6, "type": "service", "label": "Módulo único de reação (lib/channels/reacao): linha ligada ao alvo, sem carimbar a conversa" }
+    { "id": "reacao", "lane": "app", "col": 6, "type": "service", "label": "Módulo único de reação (lib/channels/reacao): linha ligada ao alvo, sem carimbar a conversa" },
+    { "id": "importacao-pareamento", "lane": "app", "col": 7, "type": "service", "label": "Importação do histórico do pareamento: lote a lote pelo cron historico-import, linha do ao vivo + historico_importado, mídia de até 6 dias pelo worker" },
+    { "id": "fila-historico", "lane": "persistencia", "col": 5, "type": "database", "label": "webhook_events_log (historico_na_fila) + importacoes_de_historico (origem pareamento)" }
   ],
   "edges": [
     { "from": "conexoes", "to": "sessao-api", "label": "URL/token e escolha de pareamento" },
@@ -46,7 +48,7 @@
     { "from": "uazapi-api", "to": "handler-envio", "label": "erro 463 manual ou 429 com Retry-After" },
     { "from": "handler-envio", "to": "fila-envio", "label": "persiste estratégia e prazo de retry" },
     { "from": "fila-envio", "to": "central", "label": "463 gera aviso deduplicado; 429 reagenda job" },
-    { "from": "uazapi-api", "to": "webhook", "label": "messages / messages_update / connection / history (presença não é assinada; lote de histórico só é arquivado)" },
+    { "from": "uazapi-api", "to": "webhook", "label": "messages / messages_update / connection / history (presença não é assinada; o lote de histórico vai para a importação, nunca para o ingest)" },
     { "from": "webhook", "to": "parser", "label": "sessão resolvida pelo token opaco" },
     { "from": "parser", "to": "ingest", "label": "mensagem estruturada ou recibo" },
     { "from": "ingest", "to": "mensagens", "label": "dedup e gravação org-owned" },
@@ -69,6 +71,11 @@
     { "from": "grupos", "to": "mensagens", "label": "conversa do grupo, autor em metadata.group_sender" },
     { "from": "adapter", "to": "webhook-remoto", "label": "setGroupIntake: liga/desliga grupos com troca confirmada" },
     { "from": "parser", "to": "reacao", "label": "reaction = id do alvo, text = emoji" },
-    { "from": "reacao", "to": "mensagens", "label": "type=reaction ligada ao alvo" }
+    { "from": "reacao", "to": "mensagens", "label": "type=reaction ligada ao alvo" },
+    { "from": "parser", "to": "fila-historico", "label": "lote history: abre a importação da conexão; lote de mensagens fica na fila" },
+    { "from": "fila-historico", "to": "importacao-pareamento", "label": "cron historico-import: uma rodada por importação rodando, dentro do prazo" },
+    { "from": "importacao-pareamento", "to": "mensagens", "label": "conversa closed sem dono, sem efeito de mensagem nova (0760); grupo não é ligado" },
+    { "from": "importacao-pareamento", "to": "adapter", "label": "media.persist_requested da mídia de até 6 dias: download autenticado" },
+    { "from": "importacao-pareamento", "to": "fila-historico", "label": "lote importado ou perdido; 5 falhas seguidas param em erro (auditado)" }
   ]
 }

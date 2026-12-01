@@ -36,6 +36,7 @@ import { criarIngestDeGrupoDb, gravarMensagemDeGrupo } from "@/lib/grupos/ingest
 
 import { gravarReacaoDeMensagem } from "./reacao";
 import { lerEnvelopeUazapi, mensagemDeDesfecho } from "./uazapi/envelope";
+import { abrirImportacaoDoPareamento, LOTE_NA_FILA, LOTE_SO_ARQUIVADO } from "./uazapi/importacao-do-pareamento";
 import { canalGraphParceiroLigado } from "./graph-parceiro/credentials";
 import { graphPartnerRefsDaSessao } from "./graph-parceiro/session";
 import {
@@ -433,6 +434,24 @@ async function uazapiInbound(
   const evento = leitura.event;
   if (evento.kind === "ignored")
     return { ok: true, body: { status: "ignored", reason: evento.reason } };
+  if (evento.kind === "history") {
+    // O lote do pareamento NUNCA passa pela ingestão ao vivo: a IA responderia
+    // fala de meses atrás. O corpo já está no arquivo do webhook, que é a fila;
+    // aqui só se abre a importação desta conexão (uma por entrega, qualquer lote
+    // serve) e se marca o lote de mensagens para a rodada achar.
+    await abrirImportacaoDoPareamento(admin, {
+      organizationId: input.session.organization_id,
+      channelSessionId: input.session.id,
+      requestId: evento.lote.requestId,
+    });
+    return {
+      ok: true,
+      body: {
+        status: "ignored",
+        reason: evento.lote.conteudo === "messages" ? LOTE_NA_FILA : LOTE_SO_ARQUIVADO,
+      },
+    };
+  }
   if (evento.kind === "connection") {
     const agora = new Date().toISOString();
     // `last_status_change_at` é "desde quando a conexão está neste estado" e o

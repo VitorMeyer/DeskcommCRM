@@ -37,6 +37,16 @@ vi.mock("@/lib/channels/historico/rodada", () => ({
     return { status: h.statusDaRodada[id] ?? "rodando", gravadas: 1, existentes: 0 };
   }),
 }));
+// A rodada do histórico do PAREAMENTO (PRD 07) tem o próprio teste
+// (`uazapi-importacao-do-pareamento.test.ts`): aqui só importa que o cron a
+// escolha pela origem da importação.
+const pareamento = vi.hoisted(() => ({ rodadas: [] as Array<{ id: string; opcoes?: { prazo?: number } }> }));
+vi.mock("@/lib/channels/uazapi/importacao-do-pareamento", () => ({
+  rodarRodadaDoPareamentoNoBanco: vi.fn(async (_admin: unknown, id: string, opcoes?: { prazo?: number }) => {
+    pareamento.rodadas.push({ id, opcoes });
+    return { status: "rodando", gravadas: 0, existentes: 0 };
+  }),
+}));
 // Os passos da queda (Spec 32) têm o próprio teste: aqui só importa que o cron os chame
 // e que a falha de um deles não tire as rodadas.
 const quedasEspiao = vi.hoisted(() => ({
@@ -120,6 +130,16 @@ describe("cron da importação do histórico (#999)", () => {
     expect(r.status).toBe(200);
     expect(quedasEspiao.abrir).toHaveBeenCalledTimes(1);
     expect(h.rodadas.map((x) => x.id)).toEqual(["a"]);
+  });
+
+  it("a importação do pareamento anda pela rodada do pareamento; as outras, pela do acervo", async () => {
+    pareamento.rodadas.length = 0;
+    h.tabela = [linha("p", { origem: "pareamento" }), linha("a", { origem: "manual" }), linha("q", { origem: "queda" })];
+    const r = await chamar();
+    expect(r.status).toBe(200);
+    expect(pareamento.rodadas.map((x) => x.id)).toEqual(["p"]);
+    expect(pareamento.rodadas[0]?.opcoes?.prazo).toEqual(expect.any(Number));
+    expect(h.rodadas.map((x) => x.id)).toEqual(["a", "q"]);
   });
 
   it("sem segredo é 403 e não varre nada", async () => {

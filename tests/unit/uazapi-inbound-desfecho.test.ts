@@ -275,3 +275,41 @@ describe("grupo, edição e reação (payloads reais)", () => {
     await expect(entrar(fixture("messages-inbound-reacao"))).rejects.toThrow(/uazapi_reaction_write_failed/);
   });
 });
+
+describe("lote do histórico do pareamento (payloads reais, PRD 07)", () => {
+  const inseridas = (tabela: string) => ops.filter((o) => o.tabela === tabela && o.op === "insert");
+
+  it("o lote de mensagens abre a importação e fica na fila — sem tocar em mensagem, contato ou conversa", async () => {
+    afetadas = []; // nenhuma importação rodando nesta conexão
+    const r = await entrar(fixture("history-messages-lote-a"));
+    expect(r).toEqual({ ok: true, body: { status: "ignored", reason: "historico_na_fila" } });
+    expect(inseridas("importacoes_de_historico")).toHaveLength(1);
+    expect(inseridas("importacoes_de_historico")[0]!.payload).toEqual({
+      organization_id: "org-1",
+      channel_session_id: "sess-1",
+      status: "rodando",
+      dias: 90,
+      escopo: "todos",
+      origem: "pareamento",
+      cursor: { request_id: "id-de-teste-1" },
+    });
+    expect(ops.filter((o) => ["messages", "contacts", "conversations"].includes(o.tabela))).toEqual([]);
+  });
+
+  it.each(["history-chats", "history-calls", "history-labels", "history-status"])(
+    "%s também abre a importação (qualquer lote serve), mas fica só no arquivo",
+    async (nome) => {
+      afetadas = [];
+      const r = await entrar(fixture(nome));
+      expect(r).toEqual({ ok: true, body: { status: "ignored", reason: "historico_so_arquivado" } });
+      expect(inseridas("importacoes_de_historico")).toHaveLength(1);
+    },
+  );
+
+  it("com a importação já rodando, o lote seguinte não abre outra", async () => {
+    afetadas = [{ id: "imp-1" }];
+    const r = await entrar(fixture("history-messages-lote-b"));
+    expect(r).toEqual({ ok: true, body: { status: "ignored", reason: "historico_na_fila" } });
+    expect(inseridas("importacoes_de_historico")).toHaveLength(0);
+  });
+});

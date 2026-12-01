@@ -91813,7 +91813,7 @@ alter table public.importacoes_de_historico
 comment on column public.importacoes_de_historico.escopo is
   'todos = cria ficha para todo chat (a importação de sempre); so_crm = só chats que casam com ficha viva, sem criar nem alterar ficha (Spec 32).';
 comment on column public.importacoes_de_historico.origem is
-  'manual = o administrador pediu pela tela; queda = aberta sozinha pela volta de uma queda do número (Spec 32).';
+  'manual = o administrador pediu pela tela; queda = aberta sozinha pela volta de uma queda do número (Spec 32); pareamento = aberta pelo próprio lote de histórico que o celular manda ao ler o QR do canal hospedado (PRD 07).';
 comment on column public.importacoes_de_historico.ate is
   'Fim da janela (exclusivo). Filtro local da rodada: o cliente do canal só filtra desde. Na queda, é o instante do evento de volta, nunca depois (senão a recuperação gravaria antes do webhook uma mensagem ao vivo, que ficaria sem resposta).';
 comment on column public.importacoes_de_historico.evento_de_saida_id is
@@ -91849,8 +91849,10 @@ alter table public.importacoes_de_historico
 
 alter table public.importacoes_de_historico
   drop constraint if exists importacoes_de_historico_origem_check;
+-- 'pareamento' (9614): a importação que o lote do QR do canal hospedado abre.
+-- UM bloco só por constraint: a 9614 não acrescenta outro drop+add mais abaixo.
 alter table public.importacoes_de_historico
-  add constraint importacoes_de_historico_origem_check check (origem in ('manual', 'queda'));
+  add constraint importacoes_de_historico_origem_check check (origem in ('manual', 'queda', 'pareamento'));
 
 -- Uma importação por queda: duas passadas do cron ao mesmo tempo não criam duas.
 create unique index if not exists importacoes_de_historico_evento_de_saida_idx
@@ -93480,3 +93482,11 @@ create unique index if not exists channel_sessions_uazapi_instance_id_ativo_uniq
 create unique index if not exists channel_sessions_uazapi_org_ativo_unique
   on public.channel_sessions (organization_id)
   where provider = 'uazapi' and archived_at is null;
+
+-- ---- histórico do pareamento: a fila no arquivo de webhooks (migration 9614) ----
+-- O lote de mensagens do histórico espera a rodada do cron `historico-import`
+-- com `error_message = 'historico_na_fila'`. Parcial: só as linhas na fila
+-- entram, e a rodada não varre o arquivo inteiro da organização a cada minuto.
+create index if not exists webhook_events_log_historico_na_fila_idx
+  on public.webhook_events_log (organization_id, channel_session_id, received_at)
+  where error_message = 'historico_na_fila';

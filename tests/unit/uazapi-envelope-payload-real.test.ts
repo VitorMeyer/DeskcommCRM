@@ -183,10 +183,14 @@ describe("lotes reais do histórico do pareamento (2026-11-30)", () => {
     "history-status",
   ];
 
-  it.each(LOTES)("%s só é arquivado: nenhum lote vira mensagem, ligação ou conversa nova", (nome) => {
+  it.each(LOTES)("%s é lote de histórico: nenhum vira mensagem, ligação ou conversa nova", (nome) => {
+    const bruto = JSON.parse(fixture(nome)) as { event: string; request_id: string; batchHistoryStatus: string };
     expect(lerEnvelopeUazapi(fixture(nome))).toEqual({
       ok: true,
-      event: { kind: "ignored", reason: "historico_so_arquivado" },
+      event: {
+        kind: "history",
+        lote: { requestId: bruto.request_id, conteudo: bruto.event, status: bruto.batchHistoryStatus },
+      },
     });
   });
 

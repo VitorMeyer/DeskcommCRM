@@ -48,7 +48,8 @@ import {
   organizacoesOperantes,
   prepararRecuperacoesAguardando,
 } from "@/lib/channels/historico/quedas";
-import { rodarUmaRodada, TETO_PADRAO } from "@/lib/channels/historico/rodada";
+import { TETO_PADRAO } from "@/lib/channels/historico/rodada";
+import { rodarRodadaDaImportacao } from "@/lib/channels/historico/rodada-por-origem";
 import { recursoOcioso } from "@/lib/cron/piso-ocioso";
 import { logger } from "@/lib/logger";
 import { STATUS_OPERANTE, ehOperante, statusDaOrgEmbutida } from "@/lib/organizacao/operante";
@@ -103,6 +104,8 @@ interface Linha {
   id: string;
   organization_id: string;
   channel_session_id: string;
+  /** `manual`, `queda` ou `pareamento`: decide qual rodada anda a importação. */
+  origem?: string | null;
   cursor: Record<string, unknown> | null;
   updated_at: string;
   organizations?: { status?: string | null } | Array<{ status?: string | null }> | null;
@@ -165,7 +168,7 @@ async function handle(req: NextRequest): Promise<Response> {
   const prazo = Date.now() + PRAZO_DA_CHAMADA_MS;
   const { data, error } = await admin
     .from("importacoes_de_historico")
-    .select("id, organization_id, channel_session_id, cursor, updated_at, organizations:organization_id!inner(status)")
+    .select("id, organization_id, channel_session_id, origem, cursor, updated_at, organizations:organization_id!inner(status)")
     .eq("status", "rodando")
     .eq("organizations.status", STATUS_OPERANTE)
     .order("updated_at", { ascending: true })
@@ -207,7 +210,7 @@ async function handle(req: NextRequest): Promise<Response> {
 
     rodadas++;
     try {
-      const r = await rodarUmaRodada(admin, l.id, TETO_PADRAO, { prazo });
+      const r = await rodarRodadaDaImportacao(admin, l, TETO_PADRAO, { prazo });
       status[r.status] = (status[r.status] ?? 0) + 1;
       if (r.status === "concluida" || r.status === "erro") {
         void audit({

@@ -18,7 +18,7 @@ const obj = (value: unknown): Obj | null =>
   value && typeof value === "object" && !Array.isArray(value) ? (value as Obj) : null;
 const str = (value: unknown): string | null =>
   typeof value === "string" && value.trim() ? value.trim() : null;
-const timestampIso = (value: unknown): string | null => {
+export const timestampIso = (value: unknown): string | null => {
   if (typeof value !== "number" || !Number.isFinite(value) || value <= 0) return null;
   const milliseconds = value < 10_000_000_000 ? value * 1000 : value;
   if (milliseconds > 8_640_000_000_000_000) return null;
@@ -51,7 +51,21 @@ export type UazapiWebhookEvent =
   /** O texto de uma mensagem que JÁ existe mudou (`externalId` é o da original). */
   | { kind: "edited"; externalId: string; body: string | null }
   | { kind: "reaction"; reacao: ReacaoUazapi }
+  /** Um lote do histórico do pareamento. Nunca é mensagem nova: vai para a importação. */
+  | { kind: "history"; lote: LoteDoHistoricoUazapi }
   | { kind: "ignored"; reason: string };
+
+/**
+ * O cabeçalho de um lote `EventType: "history"` (medido em 2026-11-30, PRD 07).
+ * `conteudo` é o `event` do lote: `messages`, `chats`, `calls`, `labels` ou
+ * `status` (este último com `batchHistoryStatus: "complete"` no fim da entrega).
+ * Todos os lotes de um pareamento levam o mesmo `request_id`.
+ */
+export interface LoteDoHistoricoUazapi {
+  requestId: string | null;
+  conteudo: string;
+  status: string | null;
+}
 
 /** A entrada de grupo sem os dois ids que só a rota conhece (organização e sessão). */
 export type EntradaDeGrupoUazapi = Omit<EntradaDeGrupo, "organizationId" | "channelSessionId">;
@@ -122,9 +136,21 @@ export function lerEnvelopeUazapi(rawBody: string): UazapiEnvelopeResult {
   // `messages` de conversas antigas. Nada ali é mensagem NOVA: ler um lote como
   // `messages` faria a IA responder fala de meses atrás. Sai antes de qualquer
   // outra leitura, para que nenhuma mudança na ordem de `eventName` o alcance.
-  // Até a importação existir, o lote só fica no arquivo do webhook.
-  if (str(root.EventType) === "history")
-    return { ok: true, event: { kind: "ignored", reason: "historico_so_arquivado" } };
+  // Aqui só o cabeçalho é lido: o corpo fica no arquivo do webhook, e quem o lê
+  // mensagem a mensagem é a importação do pareamento (`./historico.ts`).
+  if (str(root.EventType) === "history") {
+    return {
+      ok: true,
+      event: {
+        kind: "history",
+        lote: {
+          requestId: str(root.request_id),
+          conteudo: str(root.event) ?? "desconhecido",
+          status: str(root.batchHistoryStatus),
+        },
+      },
+    };
+  }
   const eventName = str(root.EventType) ?? str(obj(root.event)?.Type) ?? str(root.event);
   if (eventName === "messages_update") {
     const inner = obj(root.event);
@@ -160,6 +186,17 @@ export function lerEnvelopeUazapi(rawBody: string): UazapiEnvelopeResult {
 
   const message = obj(root.message);
   if (!message) return { ok: false, reason: "contract_violation" };
+  return lerMensagemUazapi(message, obj(root.chat));
+}
+
+/**
+ * UMA mensagem do canal (o objeto `message` do evento ao vivo, ou um item do
+ * lote de histórico) na forma que a ingestão aplica. `chat` é o objeto `chat`
+ * do evento ao vivo; no histórico ele não vem, e quem chama passa só o que o
+ * item traz (`wa_chatlid`). Uma regra só para os dois caminhos: é ela que faz o
+ * `external_id` do histórico ser o mesmo que o webhook ao vivo grava.
+ */
+export function lerMensagemUazapi(message: Obj, chat: Obj | null): UazapiEnvelopeResult {
   const externalId = str(message.messageid) ?? str(message.messageId);
   const conversationId = str(message.chatid);
   if (
@@ -225,7 +262,7 @@ export function lerEnvelopeUazapi(rawBody: string): UazapiEnvelopeResult {
 
   const location =
     messageType.includes("location")
-      ? lerLocalizacao(content?.location ?? content)
+      ? lerLocalizacao(pinoDoWhatsApp(obj(content?.location) ?? content))
       : null;
   const tipoDaMidia = location ? null : tipoDeAnexo(messageType, str(message.mediaType));
   // Não persiste URL remota arbitrária do webhook: o adapter busca pela API
@@ -274,7 +311,6 @@ export function lerEnvelopeUazapi(rawBody: string): UazapiEnvelopeResult {
   // telefone e `chat.wa_chatlid` o identificador opaco. Ler `sender*` ali criava
   // um contato com o número da empresa, ou gravava esse número num cliente
   // conhecido só pelo identificador opaco.
-  const chat = obj(root.chat);
   const senderJid = str(message.sender) ?? str(message.sender_lid);
   const pnJid = outbound
     ? conversationId.includes("@lid")
@@ -333,6 +369,21 @@ export function lerEnvelopeUazapi(rawBody: string): UazapiEnvelopeResult {
         referral: null,
       },
     },
+  };
+}
+
+/**
+ * O pino na grafia do WhatsApp (`degreesLatitude`/`degreesLongitude`, o que o
+ * `content` do lote de histórico traz — fixture `history-messages-lote-a`) vira a
+ * grafia que `lerLocalizacao` lê. Sem isto, todo pino do canal caía em
+ * `tipo_sem_suporte` e a localização do cliente não entrava.
+ */
+function pinoDoWhatsApp(conteudo: Obj | null): Obj | null {
+  if (!conteudo) return null;
+  return {
+    ...conteudo,
+    latitude: conteudo.latitude ?? conteudo.degreesLatitude,
+    longitude: conteudo.longitude ?? conteudo.degreesLongitude,
   };
 }
 
@@ -421,7 +472,9 @@ function tipoDeAnexo(type: string, mediaType: string | null): string | null {
   const dica = `${mediaType?.toLowerCase() ?? ""} ${type}`;
   if (dica.includes("sticker")) return "sticker";
   if (dica.includes("image")) return "image";
-  if (dica.includes("video")) return "video";
+  // `PtvMessage` é o vídeo redondo (28 no histórico medido em 2026-11-30): é
+  // vídeo, e o download da API o entrega como tal. `ptt` (áudio) fica abaixo.
+  if (dica.includes("video") || dica.includes("ptv")) return "video";
   if (dica.includes("audio") || dica.includes("ptt")) return "audio";
   if (dica.includes("document")) return "document";
   return null;

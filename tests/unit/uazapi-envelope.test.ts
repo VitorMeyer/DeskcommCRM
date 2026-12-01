@@ -127,10 +127,14 @@ describe("envelope Uazapi", () => {
     ["mensagens", { event: "messages", batchHistoryStatus: "loading", messages: [{ id: "15555550199:TEST_HIST", messageid: "TEST_HIST", chatid: "15555550100@s.whatsapp.net", text: "mensagem antiga", messageTimestamp: 1788868800000 }] }],
     ["conversas", { event: "chats", batchHistoryStatus: "loading", chats: [{ id: "r0123456789abcd", wa_chatid: "15555550100@s.whatsapp.net", name: "Contato de teste" }] }],
     ["conclusão", { event: "status", batchChunkOrder: 3, batchHistoryStatus: "complete" }],
-  ])("lote de histórico (%s) nunca vira mensagem nova: só fica no arquivo", (_nome, lote) => {
+  ])("lote de histórico (%s) nunca vira mensagem nova: só o cabeçalho é lido", (_nome, lote) => {
+    const l = lote as { event: string; batchHistoryStatus: string };
     expect(lerEnvelopeUazapi(JSON.stringify({ ...LOTE_DE_HISTORICO, ...lote }))).toEqual({
       ok: true,
-      event: { kind: "ignored", reason: "historico_so_arquivado" },
+      event: {
+        kind: "history",
+        lote: { requestId: LOTE_DE_HISTORICO.request_id, conteudo: l.event, status: l.batchHistoryStatus },
+      },
     });
   });
 
@@ -138,9 +142,9 @@ describe("envelope Uazapi", () => {
     // O pior caso: um lote que, sem o `EventType`, passaria por mensagem nova.
     const mensagemReal = JSON.parse(fixture("messages-inbound-text"));
     const lote = { ...mensagemReal, EventType: "history", event: "messages" };
-    expect(lerEnvelopeUazapi(JSON.stringify(lote))).toEqual({
+    expect(lerEnvelopeUazapi(JSON.stringify(lote))).toMatchObject({
       ok: true,
-      event: { kind: "ignored", reason: "historico_so_arquivado" },
+      event: { kind: "history", lote: { conteudo: "messages" } },
     });
   });
 

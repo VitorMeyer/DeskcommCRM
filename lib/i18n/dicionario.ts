@@ -10547,6 +10547,9 @@ export const DICIONARIO: Traducoes = {
   "Mídia apagada pela política de retenção ({n} dias)": {
     es: "Multimedia eliminada por la política de retención ({n} días)",
   },
+  // A mídia do histórico importado que nunca virou arquivo (#999 e o pareamento
+  // do canal hospedado): a conversa é de antes da conexão, e o arquivo não veio.
+  "Mídia do histórico — arquivo não disponível": { es: "Multimedia del historial — archivo no disponible" },
   // O aviso equivalente no ANEXO DA NOTA INTERNA (#3756): a mesma política, o
   // mesmo tom de operador — a palavra é "anexo" porque é o que a nota perde, e
   // "mídia" ali faria o operador procurar uma conversa.

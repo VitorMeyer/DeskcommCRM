@@ -177,38 +177,13 @@ export async function gravarMensagemDeGrupo(
     await db.vincular(e.organizationId, grupo.id, contactId, conversationId);
   }
 
-  // Remetente fora do formato NÃO derruba a mensagem: ela entra sem `group_sender`
-  // e a tela mostra "Participante". Perder a mensagem por causa do rótulo seria pior.
-  const remetente = e.direction === "inbound" && e.remetente ? remetenteDeGrupoSchema.safeParse(e.remetente) : null;
   // #3566 — o rótulo das menções, pelo contato do CRM. Consulta só quando a
   // mensagem menciona alguém: mensagem sem menção não paga leitura nenhuma e
   // grava `metadata` sem a chave, byte a byte como antes.
   const mencoes = e.mencoes?.length ? await db.rotulosDasMencoes(e.organizationId, e.mencoes) : [];
-  const agora = new Date().toISOString();
-  const resultado = await db.inserirMensagem({
-    organization_id: e.organizationId,
-    conversation_id: conversationId,
-    channel_session_id: e.channelSessionId,
-    contact_id: contactId,
-    external_id: e.externalId,
-    type: e.type,
-    direction: e.direction,
-    status: e.direction === "inbound" ? "delivered" : "sent",
-    body: e.body,
-    media_url: e.mediaUrl,
-    media_mime: e.mediaMime,
-    sent_via: "external_device",
-    sent_at: e.sentAt,
-    delivered_at: e.direction === "inbound" ? agora : null,
-    metadata: {
-      // `body` NÃO é reescrito (#3566): o texto cru do provedor fica com o
-      // `@<lid>` e quem resolve é a exibição (`textoComMencoesResolvidas`). O
-      // metadata só acrescenta a lista que faltava.
-      raw_type: e.rawType,
-      ...(remetente?.success ? { group_sender: remetente.data } : {}),
-      ...(mencoes.length > 0 ? { [CHAVE_DAS_MENCOES]: mencoes } : {}),
-    },
-  });
+  const resultado = await db.inserirMensagem(
+    linhaDaMensagemDeGrupo(e, { contactId, conversationId }, mencoes, new Date().toISOString()),
+  );
   if (resultado.status === "duplicada") return "duplicada";
   if (e.direction === "inbound")
     await db.reabrirSeFechada(e.organizationId, conversationId, resultado.messageId ?? undefined, e.sentAt);
@@ -247,6 +222,47 @@ export async function gravarMensagemDeGrupo(
     });
   }
   return "gravada";
+}
+
+/**
+ * A linha de `messages` de uma mensagem de grupo, sem gravar. Separada para a
+ * importação do histórico do pareamento gravar a MESMA linha que o ao vivo
+ * grava, acrescida só da marca do histórico. `recebidaEm` é o `delivered_at` da
+ * recebida: o instante do ingest ao vivo, a hora da própria mensagem no histórico.
+ */
+export function linhaDaMensagemDeGrupo(
+  e: EntradaDeGrupo,
+  alvo: { contactId: string; conversationId: string },
+  mencoes: RemetenteDeGrupo[],
+  recebidaEm: string,
+): Record<string, unknown> & { metadata: Record<string, unknown> } {
+  // Remetente fora do formato NÃO derruba a mensagem: ela entra sem `group_sender`
+  // e a tela mostra "Participante". Perder a mensagem por causa do rótulo seria pior.
+  const remetente = e.direction === "inbound" && e.remetente ? remetenteDeGrupoSchema.safeParse(e.remetente) : null;
+  return {
+    organization_id: e.organizationId,
+    conversation_id: alvo.conversationId,
+    channel_session_id: e.channelSessionId,
+    contact_id: alvo.contactId,
+    external_id: e.externalId,
+    type: e.type,
+    direction: e.direction,
+    status: e.direction === "inbound" ? "delivered" : "sent",
+    body: e.body,
+    media_url: e.mediaUrl,
+    media_mime: e.mediaMime,
+    sent_via: "external_device",
+    sent_at: e.sentAt,
+    delivered_at: e.direction === "inbound" ? recebidaEm : null,
+    metadata: {
+      // `body` NÃO é reescrito (#3566): o texto cru do provedor fica com o
+      // `@<lid>` e quem resolve é a exibição (`textoComMencoesResolvidas`). O
+      // metadata só acrescenta a lista que faltava.
+      raw_type: e.rawType,
+      ...(remetente?.success ? { group_sender: remetente.data } : {}),
+      ...(mencoes.length > 0 ? { [CHAVE_DAS_MENCOES]: mencoes } : {}),
+    },
+  };
 }
 
 /** Implementação real. `admin` é service role: toda consulta filtra `organization_id`. */

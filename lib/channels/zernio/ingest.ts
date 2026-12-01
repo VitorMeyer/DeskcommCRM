@@ -754,7 +754,7 @@ async function pedirPersistenciaDaMidia(
 }
 
 /** A conversa que o provider já associou a esta thread, se houver. */
-async function conversaPelaThread(
+export async function conversaPelaThread(
   admin: SupabaseClient,
   organizationId: string,
   providerConversationId: string,
@@ -775,7 +775,12 @@ async function conversaPelaThread(
   return row?.contact_id ? { id: row.id, contact_id: row.contact_id } : null;
 }
 
-async function upsertContact(
+/**
+ * O contato de uma mensagem normalizada, pela régua do ao vivo. Exportada para a
+ * importação do histórico do pareamento achar a MESMA ficha que o webhook acha
+ * (telefone canônico, identificador opaco, telefone extra).
+ */
+export async function upsertContact(
   admin: SupabaseClient,
   organizationId: string,
   msg: ZernioInboundMessage,
@@ -900,98 +905,23 @@ async function upsertConversation(
   return conversationId;
 }
 
+export interface EntradaDaLinhaNormalizada {
+  organizationId: string;
+  conversationId: string;
+  contactId: string;
+  channelSessionId: string;
+  msg: ZernioInboundMessage;
+  /** O eco de uma transmissão de campanha: a linha nasce como a da campanha. */
+  eco?: EcoDaTransmissao | null;
+}
+
 async function insertMessage(
   admin: SupabaseClient,
-  input: {
-    organizationId: string;
-    conversationId: string;
-    contactId: string;
-    channelSessionId: string;
-    msg: ZernioInboundMessage;
-    /** O eco de uma transmissão de campanha: a linha nasce como a da campanha. */
-    eco?: EcoDaTransmissao | null;
-  },
+  input: EntradaDaLinhaNormalizada,
 ): Promise<string | "duplicate"> {
-  const { msg, eco } = input;
-  const temAnexo = msg.attachments.length > 0;
-  const primeiro = msg.attachments[0];
-  const nomeDoArquivo = nomeDeArquivoLimpo(primeiro?.filename);
-  // O anúncio DESTA mensagem, quando ela nasceu de um clique. O contato guarda
-  // só o primeiro (primeiro toque, em `efeitosDaEntrada`); sem este rastro, quem
-  // volta por OUTRO anúncio aparece na conversa como se viesse do antigo.
-  // Só na entrada: eco de saída não vem de clique de ninguém.
-  const anuncio =
-    msg.direction === "inbound" ? metadataDoAnuncio(extrairAtribuicaoMeta(msg.referral)) : {};
-
   const { data, error } = await admin
     .from("messages")
-    .insert({
-      organization_id: input.organizationId,
-      conversation_id: input.conversationId,
-      contact_id: input.contactId,
-      channel_session_id: input.channelSessionId,
-      external_id: msg.externalId,
-      // ─── Por que a SAÍDA também entra ──────────────────────────────────
-      //
-      // A primeira versão descartava tudo que era `outgoing`, para não duplicar
-      // os envios do próprio CRM. O efeito colateral custou caro: mensagem
-      // mandada do celular do operador, ou por outra plataforma ligada à mesma
-      // conta, NUNCA aparecia — e o histórico do cliente ficava pela metade sem
-      // nada avisando.
-      //
-      // A duplicação que se temia já estava resolvida por outro lado: o
-      // `unique (organization_id, external_id)` devolve 23505 no eco do nosso
-      // próprio envio, e o chamador lê isso como "duplicate", não como erro.
-      direction: msg.direction,
-      // ─── Toda linha nascida do webhook veio de FORA do CRM ──────────────
-      //
-      // O default da coluna é `'crm'`, e ele mente aqui: quem passou por este
-      // arquivo chegou pelo webhook do provider, não pelo composer. O canal por
-      // QR já carimba `external_device` no mesmo lugar.
-      //
-      // Não é cosmético. As três funções de fricção contam SÓ
-      // `external_device`, então sem este campo o painel lia "zero atendimento
-      // por fora" neste número — mesmo com o operador respondendo o dia inteiro
-      // pelo celular. E `removerEcoDoProprioEnvio` filtra por este valor: sem
-      // ele, o eco do nosso próprio envio escapa da rede e vira linha
-      // duplicada na tela.
-      sent_via: eco ? "automation" : "external_device",
-      status: msg.direction === "outbound" ? (msg.status ?? "sent") : "delivered",
-      type: eco ? "template" : temAnexo ? tipoDoAnexo(primeiro?.type) : msg.location ? "location" : "text",
-      // O pino vira link do mapa no corpo: é o que o agente lê e o que a
-      // prévia da conversa mostra. As coordenadas ficam no metadata para a tela.
-      //
-      // O eco da transmissão chega com "[Template: nome]" no lugar do texto: o
-      // que a pessoa leu é o modelo congelado no destinatário, e é ele que o
-      // agente precisa ver quando a resposta chegar.
-      body: eco?.corpo ?? (msg.location ? corpoDaLocalizacao(msg.location) : msg.text),
-      ...(eco ? { template_name: eco.modelo, template_language: eco.idioma } : {}),
-      // A URL do anexo NÃO é pública: é endpoint autenticado do provider, e a
-      // plataforma descarta a mídia depois de um tempo. Ela é PONTEIRO, não
-      // conteúdo — e é por isso que grava aqui e o worker baixa os bytes já.
-      //
-      // Antes esta linha guardava os anexos só no `metadata`, e `media_url`
-      // ficava nulo: o worker de persistência saía com "no media_url" e a
-      // mídia do cliente virava linha sem bytes. O atendente via "imagem" sem
-      // imagem — e como ele responde à mão, era o pior defeito do canal.
-      ...(temAnexo && primeiro?.url
-        ? { media_url: primeiro.url, media_mime: mimeDoAnexo(primeiro.type) }
-        : {}),
-      metadata: {
-        ...(temAnexo
-          ? {
-              provider_attachments: msg.attachments,
-              ...(nomeDoArquivo ? { [CHAVE_DO_NOME_NA_METADATA]: nomeDoArquivo } : {}),
-            }
-          : msg.location
-            ? { location: msg.location }
-            : {}),
-        ...anuncio,
-        ...(eco ? metadataDoEco(eco) : {}),
-        ...(msg.direction === "inbound" ? ancoraCtwaDaMensagem(extrairAtribuicaoMeta(msg.referral)) : {}),
-      },
-      ...(msg.sentAt ? { sent_at: msg.sentAt } : {}),
-    })
+    .insert(linhaDaMensagemNormalizada(input))
     .select("id")
     .maybeSingle();
 
@@ -1003,6 +933,98 @@ async function insertMessage(
   if (error || !data) throw new Error(`zernio_ingest_insert_failed: ${error?.message ?? "sem id"}`);
 
   return (data as { id: string }).id;
+}
+
+/**
+ * A linha de `messages` de uma mensagem normalizada, sem gravar. Separada do
+ * insert para a importação do histórico do pareamento gravar a MESMA linha que
+ * o ao vivo gravaria — tipo, corpo, ponteiro da mídia, metadata —, acrescida só
+ * da marca do histórico (`lib/channels/uazapi/importacao-do-pareamento.ts`).
+ */
+export function linhaDaMensagemNormalizada(input: EntradaDaLinhaNormalizada): {
+  media_url?: string;
+  media_mime?: string | null;
+  metadata: Record<string, unknown>;
+  sent_at?: string;
+} & Record<string, unknown> {
+  const { msg, eco } = input;
+  const temAnexo = msg.attachments.length > 0;
+  const primeiro = msg.attachments[0];
+  const nomeDoArquivo = nomeDeArquivoLimpo(primeiro?.filename);
+  // O anúncio DESTA mensagem, quando ela nasceu de um clique. O contato guarda
+  // só o primeiro (primeiro toque, em `efeitosDaEntrada`); sem este rastro, quem
+  // volta por OUTRO anúncio aparece na conversa como se viesse do antigo.
+  // Só na entrada: eco de saída não vem de clique de ninguém.
+  const anuncio =
+    msg.direction === "inbound" ? metadataDoAnuncio(extrairAtribuicaoMeta(msg.referral)) : {};
+
+  return {
+    organization_id: input.organizationId,
+    conversation_id: input.conversationId,
+    contact_id: input.contactId,
+    channel_session_id: input.channelSessionId,
+    external_id: msg.externalId,
+    // ─── Por que a SAÍDA também entra ──────────────────────────────────
+    //
+    // A primeira versão descartava tudo que era `outgoing`, para não duplicar
+    // os envios do próprio CRM. O efeito colateral custou caro: mensagem
+    // mandada do celular do operador, ou por outra plataforma ligada à mesma
+    // conta, NUNCA aparecia — e o histórico do cliente ficava pela metade sem
+    // nada avisando.
+    //
+    // A duplicação que se temia já estava resolvida por outro lado: o
+    // `unique (organization_id, external_id)` devolve 23505 no eco do nosso
+    // próprio envio, e o chamador lê isso como "duplicate", não como erro.
+    direction: msg.direction,
+    // ─── Toda linha nascida do webhook veio de FORA do CRM ──────────────
+    //
+    // O default da coluna é `'crm'`, e ele mente aqui: quem passou por este
+    // arquivo chegou pelo webhook do provider, não pelo composer. O canal por
+    // QR já carimba `external_device` no mesmo lugar.
+    //
+    // Não é cosmético. As três funções de fricção contam SÓ
+    // `external_device`, então sem este campo o painel lia "zero atendimento
+    // por fora" neste número — mesmo com o operador respondendo o dia inteiro
+    // pelo celular. E `removerEcoDoProprioEnvio` filtra por este valor: sem
+    // ele, o eco do nosso próprio envio escapa da rede e vira linha
+    // duplicada na tela.
+    sent_via: eco ? "automation" : "external_device",
+    status: msg.direction === "outbound" ? (msg.status ?? "sent") : "delivered",
+    type: eco ? "template" : temAnexo ? tipoDoAnexo(primeiro?.type) : msg.location ? "location" : "text",
+    // O pino vira link do mapa no corpo: é o que o agente lê e o que a
+    // prévia da conversa mostra. As coordenadas ficam no metadata para a tela.
+    //
+    // O eco da transmissão chega com "[Template: nome]" no lugar do texto: o
+    // que a pessoa leu é o modelo congelado no destinatário, e é ele que o
+    // agente precisa ver quando a resposta chegar.
+    body: eco?.corpo ?? (msg.location ? corpoDaLocalizacao(msg.location) : msg.text),
+    ...(eco ? { template_name: eco.modelo, template_language: eco.idioma } : {}),
+    // A URL do anexo NÃO é pública: é endpoint autenticado do provider, e a
+    // plataforma descarta a mídia depois de um tempo. Ela é PONTEIRO, não
+    // conteúdo — e é por isso que grava aqui e o worker baixa os bytes já.
+    //
+    // Antes esta linha guardava os anexos só no `metadata`, e `media_url`
+    // ficava nulo: o worker de persistência saía com "no media_url" e a
+    // mídia do cliente virava linha sem bytes. O atendente via "imagem" sem
+    // imagem — e como ele responde à mão, era o pior defeito do canal.
+    ...(temAnexo && primeiro?.url
+      ? { media_url: primeiro.url, media_mime: mimeDoAnexo(primeiro.type) }
+      : {}),
+    metadata: {
+      ...(temAnexo
+        ? {
+            provider_attachments: msg.attachments,
+            ...(nomeDoArquivo ? { [CHAVE_DO_NOME_NA_METADATA]: nomeDoArquivo } : {}),
+          }
+        : msg.location
+          ? { location: msg.location }
+          : {}),
+      ...anuncio,
+      ...(eco ? metadataDoEco(eco) : {}),
+      ...(msg.direction === "inbound" ? ancoraCtwaDaMensagem(extrairAtribuicaoMeta(msg.referral)) : {}),
+    },
+    ...(msg.sentAt ? { sent_at: msg.sentAt } : {}),
+  };
 }
 
 /** A saída veio de uma transmissão do provedor — de campanha ou do painel dele. */

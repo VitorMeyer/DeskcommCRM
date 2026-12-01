@@ -305,6 +305,15 @@ export function MessageBubble({
     diasDaRetencao !== null
       ? t("Mídia apagada pela política de retenção ({n} dias)").replace("{n}", String(diasDaRetencao))
       : t("Mídia apagada pela política de retenção.");
+  // Mídia do HISTÓRICO IMPORTADO que nunca virou arquivo: na importação por QR
+  // (#999), a que o canal não entregou (`indisponivel`) ou que fica de fora por
+  // tipo (`fora_do_escopo`); no pareamento do canal hospedado (PRD 07), a velha
+  // demais para a instância ainda entregar. Sem o aviso, a bolha mostrava só a
+  // legenda — nada dizia que ali havia uma foto, um áudio ou um documento.
+  const metaDaMidia = message.metadata as Record<string, unknown> | null;
+  const midiaDoHistoricoSemArquivo =
+    metaDaMidia?.historico_importado === "true" &&
+    (metaDaMidia?.media_status === "indisponivel" || metaDaMidia?.media_status === "fora_do_escopo");
   const isContact = message.type === "contact";
   // Pino com coordenadas: o cartão substitui o corpo, que é só o mesmo link em texto.
   const localizacao = localizacaoDaMensagem(message);
@@ -816,6 +825,12 @@ export function MessageBubble({
             {!hasMedia && mediaExpirada && (
               <div className={cn(message.body && "mb-1")}>
                 <MediaUnavailable detalhe={avisoDeExpiracao} />
+              </div>
+            )}
+
+            {!hasMedia && !mediaExpirada && midiaDoHistoricoSemArquivo && (
+              <div className={cn(message.body && "mb-1")}>
+                <MediaUnavailable detalhe={t("Mídia do histórico — arquivo não disponível")} />
               </div>
             )}
 

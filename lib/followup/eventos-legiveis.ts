@@ -170,7 +170,9 @@ export function resumoDoNo(node: FlowNode): NoDoDossie {
         resumo:
           node.config.mode === "fixed"
             ? `espera ${duracaoLegivel(node.config.duration_ms)}${node.config.ate_o_horario ? " e só termina em horário comercial" : ""}`
-            : `espera adaptativa, entre ${duracaoLegivel(node.config.min_ms)} e ${duracaoLegivel(node.config.max_ms)}`,
+            : node.config.mode === "until_lead_date"
+              ? `espera até a data do campo «${node.config.key || "(sem campo)"}»${node.config.offset_dias ? (node.config.offset_dias > 0 ? `, ${node.config.offset_dias} dia(s) antes` : `, ${-node.config.offset_dias} dia(s) depois`) : ""}`
+              : `espera adaptativa, entre ${duracaoLegivel(node.config.min_ms)} e ${duracaoLegivel(node.config.max_ms)}`,
       };
     case "condition":
       return {
@@ -552,6 +554,8 @@ export function descreveEvento(
       };
     case "inbound_woke":
       return { titulo: "O cliente respondeu — o fluxo acordou na hora", detalhe: null, ...cliente };
+    case "inbound_de_robo_ignorado":
+      return { titulo: "O robô respondeu — o fluxo segue esperando", detalhe: null, ...motor };
     case "reactivity_replied":
       return { titulo: "Encerrado porque o cliente respondeu", detalhe: null, ...cliente };
     case "reactivity_opted_out":

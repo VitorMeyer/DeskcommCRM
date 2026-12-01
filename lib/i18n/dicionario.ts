@@ -51,6 +51,37 @@ import { TEXTOS_AVISOS_DA_CENTRAL } from "./avisos-da-central";
 type Traducoes = Record<string, Partial<Record<Exclude<Idioma, "pt-BR">, string>>>;
 
 export const DICIONARIO: Traducoes = {
+  "Venda": { es: "Venta" },
+  "Vendas por conta do Google Ads": { es: "Ventas por cuenta de Google Ads" },
+  "Destino de venda salvo.": { es: "Destino de venta guardado." },
+  "Não foi possível ler os destinos de venda. Atualize a página para tentar novamente.": { es: "No se pudieron leer los destinos de venta. Actualiza la página para intentarlo de nuevo." },
+  "Cada venda vai uma única vez para a conta registrada no clique do negócio. Um destino específico substitui a ação padrão dessa conta, inclusive quando pausado. Com mais de uma conta, negócios sem conta de origem ficam nas pendências, sem envio.": { es: "Cada venta se envía una sola vez a la cuenta registrada en el clic del negocio. Un destino específico sustituye la acción predeterminada de esa cuenta, incluso si está pausado. Con más de una cuenta, los negocios sin cuenta de origen quedan pendientes, sin envío." },
+  "O valor, a categoria e o envio de telefone seguem a configuração acima. Todas as contas usam a mesma autorização de envio do Google, que precisa ter acesso a cada destino.": { es: "El valor, la categoría y el envío del teléfono siguen la configuración de arriba. Todas las cuentas usan la misma autorización de envío de Google, que debe tener acceso a cada destino." },
+  "Enviar vendas para esta conta": { es: "Enviar ventas a esta cuenta" },
+  "Esta conta já tem um destino de venda. Edite o registro existente.": { es: "Esta cuenta ya tiene un destino de venta. Edita el registro existente." },
+  "Salve para aplicar a alteração. Para trocar de conta, pause este destino e adicione outro.": { es: "Guarda para aplicar el cambio. Para cambiar de cuenta, pausa este destino y añade otro." },
+  "Salvar destino": { es: "Guardar destino" },
+  "Adicionar conta para vendas": { es: "Añadir cuenta para ventas" },
+  "Ação padrão para a conta acima. Um destino de venda específico substitui esta ação para essa conta. Deixe vazio se usar apenas destinos específicos ou etapas do funil.": { es: "Acción predeterminada para la cuenta de arriba. Un destino de venta específico sustituye esta acción para esa cuenta. Déjalo vacío si usas solo destinos específicos o etapas del embudo." },
+  "Saldo insuficiente para o atendimento automático": { es: "Saldo insuficiente para la atención automática" },
+  "Saldo insuficiente em uma etapa da IA": { es: "Saldo insuficiente en una etapa de la IA" },
+  "Enquanto isso, responda pelo Inbox.": { es: "Mientras tanto, responde desde la bandeja de entrada." },
+  "Recarregue o saldo na conta do provedor.": { es: "Recarga el saldo en la cuenta del proveedor." },
+  "Avise quem administra o CRM.": { es: "Avisa a quien administra el CRM." },
+  "Ver provedores de IA": { es: "Ver proveedores de IA" },
+  "Não foi possível consultar o saldo da IA.": { es: "No se pudo consultar el saldo de la IA." },
+  "Conta padrão": { es: "Cuenta predeterminada" },
+  "Conta específica": { es: "Cuenta específica" },
+  "Acesso direto": { es: "Acceso directo" },
+  "ID da conta de destino": { es: "ID de la cuenta de destino" },
+  "ID da conta administradora (MCC, opcional)": { es: "ID de la cuenta administradora (MCC, opcional)" },
+  "Adicionar conta nesta etapa": { es: "Añadir cuenta en esta etapa" },
+  "Informe a conta padrão na conexão Google acima ou escolha uma conta específica.": { es: "Introduce la cuenta predeterminada en la conexión Google de arriba o elige una cuenta específica." },
+  "Use 10 dígitos. Deixe o MCC vazio para acesso direto à conta.": { es: "Usa 10 dígitos. Deja el MCC vacío para acceder directamente a la cuenta." },
+  "Informe os 10 dígitos da conta de destino e, se houver, do MCC.": { es: "Introduce los 10 dígitos de la cuenta de destino y, si corresponde, del MCC." },
+  "Todas as regras usam a autorização de envio da conexão Google acima. Ela precisa ter acesso a cada conta de destino. Conectar uma conta para relatórios não autoriza o envio de conversões.": { es: "Todas las reglas usan la autorización de envío de la conexión Google de arriba. Debe tener acceso a cada cuenta de destino. Conectar una cuenta para informes no autoriza el envío de conversiones." },
+  "Se uma conversão não sair, confira a pendência no Histórico de envios. Pausar uma regra preserva seus campos e o histórico.": { es: "Si una conversión no se envía, revisa el pendiente en el Historial de envíos. Pausar una regla conserva sus campos y el historial." },
+  "Toda etapa ligada precisa de nome e ID da ação. Use cada conta de destino uma única vez por etapa.": { es: "Toda etapa activada necesita nombre e ID de la acción. Usa cada cuenta de destino una sola vez por etapa." },
   // Repetição das mensagens agendadas (segunda parte da #3118).
   "repetição": { es: "repetición" },
   "Recorrência": { es: "Repetición" },
@@ -1108,9 +1139,9 @@ export const DICIONARIO: Traducoes = {
   'Incluir na coluna "Conversões" (os lances otimizam por ela)': {
     es: 'Incluir en la columna "Conversiones" (las pujas optimizan por ella)',
   },
-  "A regra usa o clique do próprio negócio e vale para mudanças de etapa feitas pela equipe, pela IA ou por automação após a ativação. Com uma única conta do Google Ads cadastrada, o CRM envia para ela mesmo que o clique não informe a conta ou indique outra. Com várias contas, só envia se o clique identificar a conta de destino.":
+  "A regra usa o clique do próprio negócio e vale para mudanças de etapa feitas pela equipe, pela IA ou por automação após a ativação. Uma conta específica sempre exige que o clique identifique a mesma conta. Só a Conta padrão permite enviar sem identificação da conta no clique ou com outra conta, quando há uma única conta cadastrada. Com várias contas, incluindo destinos de regras pausadas, o clique precisa identificar a conta de destino.":
     {
-      es: "La regla usa el clic del propio negocio y se aplica a los cambios de etapa que haga el equipo, la IA o una automatización después de activarla. Si hay una sola cuenta de Google Ads registrada, el CRM le envía la conversión incluso si el clic no identifica la cuenta o indica otra. Si hay varias cuentas, solo la envía si el clic identifica la cuenta de destino.",
+      es: "La regla usa el clic del propio negocio y se aplica a los cambios de etapa que haga el equipo, la IA o una automatización después de activarla. Una cuenta específica siempre exige que el clic identifique esa misma cuenta. Solo la Cuenta predeterminada permite enviar sin identificar la cuenta en el clic o con otra cuenta, cuando hay una única cuenta registrada. Si hay varias cuentas, incluidos los destinos de reglas pausadas, el clic debe identificar la cuenta de destino.",
     },
   "O clique não tem um ID de conta do Google Ads válido. Confira o parâmetro google_customer_id no link de rastreamento.":
     {
@@ -1218,6 +1249,19 @@ export const DICIONARIO: Traducoes = {
     es: "Desactivado, ganar no toca el financiero: la tienda con checkout, el infoproducto y la inmobiliaria no viven de cuentas por cobrar. Activado, arrastrar a la etapa de ganado y el botón Ganar abren una orden de servicio con el valor y el contacto del negocio.",
   },
   "Motivo do ganho": { es: "Motivo del negocio ganado" },
+  // #5181 — a caixa que o item "Marcar como ganho" do card abre quando o funil
+  // tem lista de motivos ou exige o motivo. Antes ele fechava sem perguntar.
+  "Escolha o motivo do ganho deste funil.": {
+    es: "Elige el motivo del negocio ganado en este embudo.",
+  },
+  "Informe o motivo do ganho. Essa informação ajuda a entender o que traz resultado.": {
+    es: "Indica el motivo del negocio ganado. Esa información ayuda a entender qué trae resultados.",
+  },
+  "Este funil exige o motivo do ganho para fechar o negócio.": {
+    es: "Este embudo exige el motivo del negocio ganado para cerrar la operación.",
+  },
+  "Fechar sem motivo": { es: "Cerrar sin motivo" },
+  "Confirmar ganho": { es: "Confirmar negocio ganado" },
   "A etapa escolhida exige alguns dados. Preencha para continuar.": {
     es: "La etapa elegida exige algunos datos. Complétalos para continuar.",
   },
@@ -2134,6 +2178,8 @@ export const DICIONARIO: Traducoes = {
   "Salvar responsáveis": { es: "Guardar responsables" },
   "Voltar ao padrão da organização": { es: "Volver al valor predeterminado de la organización" },
   "Responsáveis salvos.": { es: "Responsables guardados." },
+  "Setor de entrada": { es: "Sector de entrada" },
+  "Sem setor de entrada": { es: "Sin sector de entrada" },
   // ─── Regras de atendimento POR NÚMERO (#2331) ───
   "Como este número distribui": { es: "Cómo distribuye este número" },
   "Usar o padrão da organização": { es: "Usar el valor predeterminado de la organización" },
@@ -2213,7 +2259,6 @@ export const DICIONARIO: Traducoes = {
   "Decisão registrada. O Google será relido antes de aplicar; mudanças novas exigem outra decisão.": { es: "Decisión registrada. Se volverá a consultar Google antes de aplicarla. Los cambios nuevos requieren otra decisión." },
   "Tentar sincronizar novamente": { es: "Reintentar sincronización" },
   "Configurar suas agendas": { es: "Configurar tus calendarios" },
-  "Ocupação do Google ainda não verificada neste período.": { es: "La ocupación de Google aún no se ha verificado en este período." },
   "Marcar compromisso": {es:"Programar cita"},
   "Recuperação encerrada. Revise o próximo passo.": {es:"Recuperación finalizada. Revisa el siguiente paso."},
   "Acompanhamento encerrado sem novo envio": {es:"Seguimiento finalizado sin nuevo envío"},
@@ -4716,7 +4761,11 @@ export const DICIONARIO: Traducoes = {
   "Descrição interna do agent": { es: "Descripción interna del agente" },
   "Agent ativo": { es: "Agente activo" },
   "read-only — gerenciado pelo backend": { es: "solo lectura — gestionado por el backend" },
+  "Temperatura (0–2)": { es: "Temperatura (0–2)" },
+  "Máximo de tokens (64–4096)": { es: "Máximo de tokens (64–4096)" },
   "Janela de contexto (msgs, 1–50)": { es: "Ventana de contexto (msgs, 1–50)" },
+  "Trechos buscados (1–20)": { es: "Fragmentos buscados (1–20)" },
+  "Limiar de semelhança (0–1)": { es: "Umbral de similitud (0–1)" },
   "Top K = quantos trechos buscar. Similarity threshold = mínimo de relevância (cosine).":
     {
       es: "Top K = cuántos fragmentos buscar. Similarity threshold = relevancia mínima (cosine).",
@@ -5480,6 +5529,9 @@ export const DICIONARIO: Traducoes = {
   "Linha do tempo do aprendizado": { es: "Línea de tiempo del aprendizaje" },
   "Marcar resolvido": { es: "Marcar resuelto" },
   "Marcar todos resolvidos": { es: "Marcar todos como resueltos" },
+  "avisos deste negócio": { es: "avisos de este negocio" },
+  "Ocultar os avisos": { es: "Ocultar los avisos" },
+  "Ver os avisos": { es: "Ver los avisos" },
   "Os mais graves primeiro; entre iguais, os mais recentes.": { es: "Los más graves primero; entre iguales, los más recientes." },
   "Não foi possível resolver todos os avisos. Confira a lista e tente novamente.": {
     es: "No se pudieron resolver todos los avisos. Revisa la lista e inténtalo de nuevo.",
@@ -9063,6 +9115,25 @@ export const DICIONARIO: Traducoes = {
   "Integração pode enviar em nome de um atendente": {
     es: "La integración puede enviar en nombre de un asesor",
   },
+  "Enviar avisos institucionais sem alterar a fila, SLA ou silenciar a IA": {
+    es: "Enviar avisos institucionales sin alterar la cola, el SLA ni silenciar la IA",
+  },
+  "Aviso institucional": { es: "Aviso institucional" },
+  "Agentes de IA não podem enviar mensagens institucionais.": {
+    es: "Los agentes de IA no pueden enviar mensajes institucionales.",
+  },
+  "Envio institucional exige o escopo messages:institutional.": {
+    es: "El envío institucional requiere el alcance messages:institutional.",
+  },
+  "Mensagens institucionais não podem ser enviadas em nome de um atendente.": {
+    es: "Los mensajes institucionales no pueden enviarse en nombre de un asesor.",
+  },
+  "Mensagens institucionais exigem conversation_id explícito de uma conversa ativa e não aceitam phone_number.": {
+    es: "Los mensajes institucionales requieren conversation_id explícito de una conversación activa y no aceptan phone_number.",
+  },
+  "Não é possível enviar mensagem institucional em conversa encerrada, resolvida ou arquivada.": {
+    es: "No es posible enviar un mensaje institucional en una conversación cerrada, resuelta o archivada.",
+  },
   "Ler o log de auditoria": { es: "Leer el registro de auditoría" },
   // ─── Configurações: Distribuição de atendimento ───
   "Distribuição de atendimento salva.": { es: "Distribución de atención guardada." },
@@ -10017,6 +10088,8 @@ export const DICIONARIO: Traducoes = {
   "Mostrando as conversas que já estavam na tela. Nada foi perdido.": {
     es: "Mostrando las conversaciones que ya estaban en pantalla. No se perdió nada.",
   },
+  "Verificando o acesso à conversa…": { es: "Verificando el acceso a la conversación…" },
+  "Não foi possível recuperar a conversa agora.": { es: "No se pudo recuperar la conversación en este momento." },
   "Tentar novamente": { es: "Intentar de nuevo" },
   "Analisar perfis e oportunidades": { es: "Analizar perfiles y oportunidades" },
   "Analisando clientes: {feitos} de {total}": {
@@ -11190,6 +11263,7 @@ export const DICIONARIO: Traducoes = {
   "Disparar mensagens sem espaçar o envio": { es: "Enviar mensajes sin espaciar el envío" },
   "Furar a janela de 24 horas do WhatsApp": { es: "Saltarse la ventana de 24 horas de WhatsApp" },
   "Responder sem parar a conversa que virou pingue-pongue": { es: "Responder sin parar en la conversación que se volvió un ping-pong" },
+  "Responder fora da janela e do limite de mensagens que a rede impõe": { es: "Responder fuera de la ventana y del límite de mensajes que impone la red" },
   "Repetir o texto idêntico para todo mundo": { es: "Repetir el mismo texto para todos" },
   "Prometer preço ou prazo por conta própria": { es: "Prometer precio o plazo por cuenta propia" },
   "Confirmar condição que só o cliente citou": { es: "Confirmar una condición que solo citó el cliente" },
@@ -11277,6 +11351,11 @@ export const DICIONARIO: Traducoes = {
   "primeira mensagem enviada pelo celular": { es: "primer mensaje enviado desde el celular" },
   "primeira mensagem recebida no Instagram": { es: "primer mensaje recibido en Instagram" },
   "primeira mensagem recebida no Facebook": { es: "primer mensaje recibido en Facebook" },
+  "primeira mensagem recebida no TikTok": { es: "primer mensaje recibido en TikTok" },
+  "Respeitar o limite de resposta da rede social": { es: "Respetar el límite de respuesta de la red social" },
+  "Rede social que limita a resposta (como o TikTok): só sai o que ela aceita, dentro do prazo e do número de mensagens permitidos.": { es: "Red social que limita la respuesta (como TikTok): solo sale lo que ella acepta, dentro del plazo y del número de mensajes permitidos." },
+  "Quem impõe é a rede social, não nós. Desligar aqui não libera nada: a mensagem seria recusada lá.": { es: "Lo impone la red social, no nosotros. Desactivar aquí no libera nada: el mensaje sería rechazado allá." },
+  "depende de quantas mensagens a conversa já recebeu da empresa e de quando o cliente escreveu por último — o teste do agente não é uma conversa real": { es: "depende de cuántos mensajes la conversación ya recibió de la empresa y de cuándo escribió el cliente por última vez — la prueba del agente no es una conversación real" },
   "primeira ligação recebida": { es: "primera llamada recibida" },
   "cliente conhecido voltou a escrever": { es: "un cliente conocido volvió a escribir" },
   "Mudou de estágio": { es: "Cambió de etapa" },
@@ -11297,6 +11376,8 @@ export const DICIONARIO: Traducoes = {
   "Retorno agendado": { es: "Seguimiento programado" },
   "Retorno cancelado": { es: "Seguimiento cancelado" },
   "Desmarcado por uma pessoa da equipe": { es: "Cancelado por una persona del equipo" },
+  "Desmarcado por uma integração": { es: "Cancelado por una integración" },
+  "Desmarcado pelo agente de IA": { es: "Cancelado por el agente de IA" },
   "Sem motivo informado": { es: "Sin motivo indicado" },
   "Follow-up pausado": { es: "Follow-up pausado" },
   "Follow-up retomado": { es: "Follow-up retomado" },
@@ -11646,6 +11727,14 @@ export const DICIONARIO: Traducoes = {
   },
   "Já cadastrado. Preencha só para trocar.": {
     es: "Ya registrado. Complétalo solo para cambiarlo.",
+  },
+  // Nome do canal oferecido no "Editar contato" quando o cadastro não tem nome.
+  "Este contato ainda não tem nome no cadastro.": {
+    es: "Este contacto todavía no tiene nombre en su registro.",
+  },
+  "Usar este nome": { es: "Usar este nombre" },
+  "Só a equipe vê o nome da agenda. Ao salvá-lo como nome, ele pode aparecer em mensagens.": {
+    es: "Solo el equipo ve el nombre de la agenda. Al guardarlo como nombre, puede aparecer en mensajes.",
   },
   "Opcional.": { es: "Opcional." },
   // Autocompletar de etiquetas na ficha do contato (issue #2732).
@@ -12360,6 +12449,15 @@ export const DICIONARIO: Traducoes = {
   "marcados como perdidos.": { es: "marcados como perdidos." },
   "selecionado": { es: "seleccionado" },
   "selecionados": { es: "seleccionados" },
+  // Confirmação de excluir em lote: a frase inteira mora aqui porque o "¿" de
+  // abertura do espanhol não existe no português — montada no componente com a
+  // palavra "Excluir" mais um "?" colado, a tela saía só com o fechamento.
+  "Excluir 1 {item}?": { es: "¿Eliminar 1 {item}?" },
+  "Excluir {n} selecionados?": { es: "¿Eliminar {n} seleccionados?" },
+  // A mesma frase do card avulso (#5397): com o título por parâmetro, o "¿" de
+  // abertura cabe no espanhol — montada no componente como `t("Excluir")` mais
+  // `"?"`, a tela saía sem ele.
+  'Excluir "{titulo}"?': { es: '¿Eliminar "{titulo}"?' },
   "Mover para…": { es: "Mover a…" },
   "Atribuir a…": { es: "Asignar a…" },
   "Responsável…": { es: "Responsable…" },
@@ -14668,6 +14766,27 @@ export const DICIONARIO: Traducoes = {
   },
   "Funil das datas": { es: "Embudo de las fechas" },
   "Campo de data do negócio": { es: "Campo de fecha del negocio" },
+  // ─── Espera até a data de um campo do negócio (#5346) ─────────────────────
+  // Os rótulos do formulário da espera e do resumo do card. `"retomar_em"` é o
+  // NOME do campo do funil (chave de `crm_leads.custom_fields`), não prosa: o
+  // exemplo é o mesmo em qualquer idioma, porque o cliente nomeia o campo.
+  "retomar_em": { es: "retomar_em" },
+  "A espera termina no dia desse campo no card. Para publicar, ele precisa ser um campo de data do funil.":
+    {
+      es: "La espera termina el día de ese campo en la tarjeta. Para publicar, debe ser un campo de fecha del embudo.",
+    },
+  "Dias antes da data (negativo = depois)": {
+    es: "Días antes de la fecha (negativo = después)",
+  },
+  "(campo não escolhido)": { es: "(campo sin elegir)" },
+  // Sufixos do resumo do card: entram colados ao número ("5d antes"), igual nos dois idiomas.
+  "d antes": { es: "d antes" },
+  "d depois": { es: "d después" },
+  " · até a data": { es: " · hasta la fecha" },
+  // MODOS_DE_ESPERA.until_lead_date e o ramo SEM_DATA (`nodeBranches` e
+  // RAMOS_RESERVADOS): chegam à tela por t() de tabela, não de literal.
+  "Até a data de um campo do negócio": { es: "Hasta la fecha de un campo del negocio" },
+  "Sem data": { es: "Sin fecha" },
   "Escolha o campo de data": { es: "Elige el campo de fecha" },
   "Segundo campo de data": { es: "Segundo campo de fecha" },
   "Sem segundo campo": { es: "Sin segundo campo" },
@@ -14744,7 +14863,6 @@ export const DICIONARIO: Traducoes = {
   "Mostrar todos (agora só": { es: "Mostrar todos (ahora solo" },
   "Ver só a agenda de": { es: "Ver solo la agenda de" },
   "com": { es: "con" },
-  "ocupado na agenda do Google": { es: "ocupado en la agenda de Google" },
   "Dia": { es: "Día" },
   "Mês": { es: "Mes" },
   // Quadro por profissional na agenda (#4186)
@@ -15327,8 +15445,21 @@ export const DICIONARIO: Traducoes = {
   "opcional": { es: "opcional" },
   // Convidados da equipe no compromisso (#4006).
   "Equipe no compromisso": { es: "Equipo en el compromiso" },
+  // Quem conduz (#3067).
+  "Quem conduz": { es: "Quién conduce" },
+  "Conduz com": { es: "Conduce con" },
+  "Salvar quem conduz": { es: "Guardar quién conduce" },
+  "principal": { es: "principal" },
+  "Quem conduz fica com este horário ocupado.": { es: "Quien conduce queda ocupado en este horario." },
+  "Retirar {nome}": { es: "Quitar a {nome}" },
+  "{n} de {teto}": { es: "{n} de {teto}" },
+  "{nome} não está disponível neste horário. Escolha outro horário ou retire essa pessoa de Quem conduz.": { es: "{nome} no está disponible en este horario. Elija otro horario o quite a esa persona de Quién conduce." },
+  "A equipe desta sessão coletiva é definida por quem abre a sessão.": { es: "El equipo de esta sesión grupal lo define quien abre la sesión." },
+  "Sessão coletiva: quem abre a sessão define a equipe; quem entra depois fica com a mesma.": { es: "Sesión grupal: quien abre la sesión define el equipo; quien entra después queda con el mismo." },
   "Com a equipe:": { es: "Con el equipo:" },
   "com a equipe": { es: "con el equipo" },
+  "Conduz com:": { es: "Conduce con:" },
+  "conduz com": { es: "conduce con" },
   "O responsável já recebe o convite. Marque quem mais precisa participar: cada pessoa vê o compromisso na própria agenda.": {
     es: "El responsable ya recibe la invitación. Marca a quién más debe participar: cada persona ve el compromiso en su propia agenda.",
   },
@@ -16946,6 +17077,10 @@ export const DICIONARIO: Traducoes = {
   "Alterar as configurações da organização e da equipe.": { es: "Modificar la configuración de la organización y del equipo." },
   "Ver relatórios e números de desempenho.": { es: "Ver informes y cifras de desempeño." },
   "Alterar relatórios e análises.": { es: "Modificar informes y análisis." },
+  "Ver as tarefas da equipe.": { es: "Ver las tareas del equipo." },
+  "Criar e concluir tarefas.": { es: "Crear y completar tareas." },
+  "Ver lançamentos financeiros e comandas.": { es: "Ver asientos financieros y comandas." },
+  "Criar e alterar lançamentos financeiros e comandas.": { es: "Crear y modificar asientos financieros y comandas." },
   "Confira o catálogo admitido e tente a instalação novamente.": { es: "Revisa el catálogo admitido e intenta instalar de nuevo." },
   "Revise o arquivo ou a configuração indicada e tente novamente.": { es: "Revisa el archivo o la configuración indicada e inténtalo de nuevo." },
   "Verificar instalação": { es: "Verificar instalación" },
@@ -17456,6 +17591,8 @@ export const DICIONARIO: Traducoes = {
     { es: "El cliente parece haber pedido no recibir más mensajes" },
   "O limite de gasto com IA foi atingido — o cliente não pediu uma pessoa":
     { es: "Se alcanzó el límite de gasto en IA — el cliente no pidió hablar con una persona" },
+  "A IA chegou ao limite de respostas para visitante sem contato — o cliente não pediu uma pessoa":
+    { es: "La IA llegó al límite de respuestas para visitante sin contacto — el cliente no pidió hablar con una persona" },
   "O cliente demonstrou irritação na conversa":
     { es: "El cliente mostró molestia en la conversación" },
   // D11: só na passagem e no aviso da equipe (`MARCA_DO_JEV`), nunca ao cliente.
@@ -18989,6 +19126,18 @@ export const DICIONARIO: Traducoes = {
   "Ex.: Reativação de clientes parados": { es: "Ej.: Reactivación de clientes inactivos" },
   "falharam": { es: "fallaron" },
   "Falharam": { es: "Fallaron" },
+  "O número {numero} desta campanha está em modo de teste: só os números da lista de teste recebem. Libere em Conexões › esse número › “Configurar acesso da IA”.": {
+    es: "El número {numero} de esta campaña está en modo de prueba: solo los números de la lista de prueba reciben. Libéralo en Conexiones › ese número › «Configurar acceso de la IA».",
+  },
+  "Não foi possível verificar o acesso do número {numero}: nenhuma mensagem foi enviada. Confira em Conexões › esse número › “Configurar acesso da IA”.": {
+    es: "No se pudo verificar el acceso del número {numero}: no se envió ningún mensaje. Revísalo en Conexiones › ese número › «Configurar acceso de la IA».",
+  },
+  "O número {numero} está em modo de teste: {n} destinatários desta campanha vão falhar. Libere em Conexões › esse número › “Configurar acesso da IA”.": {
+    es: "El número {numero} está en modo de prueba: {n} destinatarios de esta campaña van a fallar. Libéralo en Conexiones › ese número › «Configurar acceso de la IA».",
+  },
+  "O número {numero} está em modo de teste: 1 destinatário desta campanha vai falhar. Libere em Conexões › esse número › “Configurar acesso da IA”.": {
+    es: "El número {numero} está en modo de prueba: 1 destinatario de esta campaña va a fallar. Libéralo en Conexiones › ese número › «Configurar acceso de la IA».",
+  },
   "ficam de fora": { es: "quedan fuera" },
   "Filtrar destinatários": { es: "Filtrar destinatarios" },
   "fora": { es: "fuera" },
@@ -19186,7 +19335,13 @@ export const DICIONARIO: Traducoes = {
   "Excluído à mão desta campanha": { es: "Excluido manualmente de esta campaña" },
   "Mesmo endereço de outro contato da lista": { es: "Misma dirección que otro contacto de la lista" },
   "Falta um dado que a mensagem usa": { es: "Falta un dato que usa el mensaje" },
-  "Já está em outra campanha ainda não concluída": { es: "Ya está en otra campaña que todavía no termina" },
+  "Já está em outra campanha ainda não concluída (pausada também conta)": { es: "Ya está en otra campaña que todavía no termina (una pausada también cuenta)" },
+  "Já está na campanha “{campanha}” ({estado}) — conclua ou cancele essa campanha para liberar o contato": { es: "Ya está en la campaña “{campanha}” ({estado}) — concluya o cancele esa campaña para liberar el contacto" },
+  "Preparando": { es: "Preparando" },
+  "Pronta": { es: "Lista" },
+  "Nenhum número desta campanha está conectado agora": { es: "Ningún número de esta campaña está conectado ahora" },
+  "Reconecte em Conexões: enquanto nenhum número estiver no ar, a fila não anda.": { es: "Reconecte en Conexiones: mientras ningún número esté en el aire, la fila no avanza." },
+  "Os números estão conectados, então o que segura é o ritmo: janela do número (padrão 7h–22h no fuso da conexão), aquecimento ou teto diário. Confira em Conexões › Proteção de envio.": { es: "Los números están conectados, así que lo que frena es el ritmo: ventana del número (por defecto 7h–22h en el huso de la conexión), calentamiento o tope diario. Revísalo en Conexiones › Protección de envío." },
   "Está na lista de exclusão de campanhas": { es: "Está en la lista de exclusión de campañas" },
   "Parar de enviar às (hora)": { es: "Dejar de enviar a las (hora)" },
   "Dividir a mensagem em balões, um por parágrafo": { es: "Dividir el mensaje en burbujas, una por párrafo" },
@@ -21018,6 +21173,21 @@ export const DICIONARIO: Traducoes = {
   "Um por linha — termo: valor": { es: "Uno por línea — término: valor" },
   "Salvar personalização": { es: "Guardar personalización" },
   "Personalização salva.": { es: "Personalización guardada." },
+  // #5179 — a fala do vendedor pelo celular não pausa a IA antes da resposta do lead.
+  "Pausa da IA na prospecção": { es: "Pausa de la IA en la prospección" },
+  "Vale só na conversa que nasceu de uma campanha e só até o lead responder pela primeira vez. Depois da primeira resposta, cada mensagem que você mandar pelo celular pausa a IA como sempre.":
+    {
+      es: "Vale solo en la conversación que nació de una campaña y solo hasta que el lead responda por primera vez. Después de la primera respuesta, cada mensaje que envíes desde el celular pausa la IA como siempre.",
+    },
+  "Não pausar a IA antes da primeira resposta do lead": {
+    es: "No pausar la IA antes de la primera respuesta del lead",
+  },
+  "Ligada, a mensagem que você manda do celular numa conversa de campanha não desliga a IA enquanto o lead não respondeu — a abordagem não fica sem resposta automática. Desligada (padrão), a IA pausa por 60 minutos a cada mensagem sua, como sempre.":
+    {
+      es: "Activada, el mensaje que envías desde el celular en una conversación de campaña no desactiva la IA mientras el lead no haya respondido: el enfoque no se queda sin respuesta automática. Desactivada (predeterminado), la IA se pausa 60 minutos con cada mensaje tuyo, como siempre.",
+    },
+  "Salvar pausa da IA": { es: "Guardar pausa de la IA" },
+  "Pausa da IA atualizada.": { es: "Pausa de la IA actualizada." },
   "A auditoria do site escolhe o melhor argumento por empresa, nesta ordem.": {
     es: "La auditoría del sitio elige el mejor argumento por empresa, en este orden.",
   },
@@ -21146,6 +21316,14 @@ export const DICIONARIO: Traducoes = {
   // traduzível, o dado do tenant não é.
   "O valor não é uma das opções cadastradas neste campo.": {
     es: "El valor no es una de las opciones registradas en este campo.",
+  },
+  // #5328 — a recusa de número/booleano diz o TIPO recebido, para o agente não
+  // ler `valor "4"` e concluir que a opção "4" não existe.
+  "O valor veio como número; as opções deste campo são texto.": {
+    es: "El valor llegó como número; las opciones de este campo son texto.",
+  },
+  "O valor veio como booleano; as opções deste campo são texto.": {
+    es: "El valor llegó como booleano; las opciones de este campo son texto.",
   },
   // ─── Alarme de SLA ao encarregado (lib/lgpd/sla-alarm.ts, issue #2347) ─────
   // O e-mail fala a LÍNGUA de quem recebe, que vem do PAÍS (`PerfilDoPais.idioma`):
@@ -21817,17 +21995,22 @@ export const DICIONARIO: Traducoes = {
     {
       es: "Una meta antigua, sin indicador, sigue contando ventas ganadas: elegir valor aquí no cambia las metas ya registradas.",
     },
-  "A meta do vendedor soma só os negócios que ele fechou como ganho; a da empresa soma os da empresa inteira.":
+  "A meta do vendedor soma só os negócios que ele fechou como ganho; a do funil, só os ganhos daquele funil; a da empresa soma os da empresa inteira.":
     {
-      es: "La meta del vendedor suma solo los negocios que él cerró como ganados; la de la empresa suma los de toda la empresa.",
+      es: "La meta del vendedor suma solo los negocios que él cerró como ganados; la del embudo, solo los ganados de ese embudo; la de la empresa suma los de toda la empresa.",
     },
-  "A meta da empresa conta os negócios fechados como ganhos no mês; a do vendedor conta só os dele. Metas por funil e por trimestre ficam para as próximas fatias.":
+  "Não consegui ler as metas deste mês.": { es: "No pude leer las metas de este mes." },
+  "Lendo as metas deste mês…": { es: "Leyendo las metas de este mes…" },
+  "Esse funil não está mais disponível. Recarregue a página e escolha outro.": {
+    es: "Ese embudo ya no está disponible. Recarga la página y elige otro.",
+  },
+  "A meta da empresa conta os negócios fechados como ganhos no mês; a do funil, só os daquele funil; a do vendedor, só os dele. Metas por trimestre ficam para uma próxima fatia.":
     {
-      es: "La meta de la empresa cuenta los negocios cerrados como ganados en el mes; la del vendedor cuenta solo los de él. Las metas por embudo y por trimestre quedan para las próximas etapas.",
+      es: "La meta de la empresa cuenta los negocios cerrados como ganados en el mes; la del embudo, solo los de ese embudo; la del vendedor, solo los de él. Las metas por trimestre quedan para una próxima etapa.",
     },
-  "Quanto a empresa — ou um vendedor — quer vender neste mês, em quantidade de vendas ou em valor. O Desempenho passa a mostrar o quanto já foi feito contra esse número: o realizado, o percentual, o quanto falta e a projeção até o fim do mês.":
+  "Quanto a empresa — ou um funil, ou um vendedor — quer vender neste mês, em quantidade de vendas ou em valor. O Desempenho passa a mostrar o quanto já foi feito contra esse número: o realizado, o percentual, o quanto falta e a projeção até o fim do mês.":
     {
-      es: "Cuánto quiere vender la empresa — o un vendedor — este mes, en cantidad de ventas o en valor. El Desempeño pasa a mostrar cuánto se hizo contra ese número: lo realizado, el porcentaje, cuánto falta y la proyección hasta el final del mes.",
+      es: "Cuánto quiere vender la empresa — o un embudo, o un vendedor — este mes, en cantidad de ventas o en valor. El Desempeño pasa a mostrar cuánto se hizo contra ese número: lo realizado, el porcentaje, cuánto falta y la proyección hasta el final del mes.",
     },
   "No ritmo atual, o mês fecha em": { es: "Al ritmo actual, el mes cierra en" },
   "Leitura parcial: o realizado em valor soma o que foi lido no período.": {
@@ -22707,6 +22890,10 @@ export const DICIONARIO: Traducoes = {
   "Faz mais de 24 horas que o módulo não busca os avisos, e a LGPD manda apagar esses dados.": { es: "Hace más de 24 horas que el módulo no busca los avisos, y la LGPD exige borrar esos datos." },
   // Abrir a conversa pelo canal escolhido quando ele não serve (#3483).
   "Este canal está desligado ou fora do ar. Reative a conexão ou escolha outro canal.": { es: "Este canal está desactivado o fuera de línea. Reactiva la conexión o elige otro canal." },
+  // Escolher de qual número a mensagem sai no envio por telefone (#5028): uma
+  // frase só para "não existe aqui" e "fora do ar", para não dizer se a sessão
+  // existe em outra organização.
+  "Canal informado indisponível: ele precisa existir nesta organização e estar conectado.": { es: "Canal indicado no disponible: debe existir en esta organización y estar conectado." },
   // O seletor único de variável (#3687): o catálogo é o mesmo nas quatro telas,
   // e os grupos são os rótulos que ele mostra.
   "Inserir variável": { es: "Insertar variable" },
@@ -22947,6 +23134,24 @@ export const DICIONARIO: Traducoes = {
   "Filtrar por fila": { es: "Filtrar por fila" },
   "Todas as filas": { es: "Todas las filas" },
   "Fila removida": { es: "Fila eliminada" },
+
+  // ─── modo simples do editor do agente ─────────────────────────────────────
+  "Abra as configurações avançadas para conferir.": { es: "Abre la configuración avanzada para revisarlo." },
+  "Abrir configurações avançadas": { es: "Abrir configuración avanzada" },
+  "Configuração simples": { es: "Configuración simple" },
+  "De onde tira as respostas": { es: "De dónde saca las respuestas" },
+  "Depois de criar o agente, você escolhe aqui as ferramentas do seu sistema (MCP) que ele pode consultar.": { es: "Después de crear el agente, eliges aquí las herramientas de tu sistema (MCP) que puede consultar." },
+  "Este agente tem ajustes avançados.": { es: "Este agente tiene ajustes avanzados." },
+  "Ferramentas do seu sistema": { es: "Herramientas de tu sistema" },
+  "Instruções": { es: "Instrucciones" },
+  "Instruções do agente": { es: "Instrucciones del agente" },
+  "Marque o que este agente pode consultar durante a conversa.": { es: "Marca lo que este agente puede consultar durante la conversación." },
+  "Permitir que o agente chame uma pessoa quando precisar": { es: "Permitir que el agente llame a una persona cuando lo necesite" },
+  "Pode alterar dados: marque pelas configurações avançadas.": { es: "Puede modificar datos: márcala en la configuración avanzada." },
+  "Usar modo simples": { es: "Usar modo simple" },
+  capacidades: { es: "capacidades" },
+  marcada: { es: "marcada" },
+  marcadas: { es: "marcadas" },
   "Mover para fila": { es: "Mover a la fila" },
   "Classifica esta conversa em outra fila de atendimento.": {
     es: "Clasifica esta conversación en otra fila de atención.",
@@ -23513,6 +23718,8 @@ export const DICIONARIO: Traducoes = {
   // Funil de entrada por número (migration 9430).
   "Contatos novos entram no funil": { es: "Los contactos nuevos entran en el embudo" },
   "Contatos novos entram no funil padrão": { es: "Los contactos nuevos entran en el embudo predeterminado" },
+  // #5142: interruptor "conversas novas criam negócio" desligado.
+  "Sem efeito enquanto a opção acima estiver desligada": { es: "Sin efecto mientras la opción de arriba esté desactivada" },
   "Funil de entrada atualizado.": { es: "Embudo de entrada actualizado." },
   "Não foi possível salvar o funil de entrada.": { es: "No fue posible guardar el embudo de entrada." },
   "Funil de entrada deste número": { es: "Embudo de entrada de este número" },
@@ -23541,12 +23748,18 @@ export const DICIONARIO: Traducoes = {
   "Levar": { es: "Llevar" },
   "Levando": { es: "Llevando" },
   "Levando…": { es: "Llevando…" },
+  // #5232: o resultado do lote com um só negócio dizia "1 de 1 negócios
+  // levados." — par singular próprio, e não plural por heurística.
+  "negócio levado.": { es: "negocio llevado." },
   "negócios levados.": { es: "negocios llevados." },
   "Não foram levados:": { es: "No se llevaron:" },
   "O negócio já foi criado no funil de destino. Confira-o antes de tentar novamente.": {
     es: "El negocio ya se creó en el embudo de destino. Revíselo antes de volver a intentarlo.",
   },
   "levados para": { es: "llevados a" },
+  // O verbo do toast no singular: a contagem sozinha não flexiona a palavra, e
+  // "1 levados para FUNIL" chegava à tela em todo lote de um negócio só.
+  "levado para": { es: "llevado a" },
   "Não foi possível levar este negócio.": { es: "No fue posible llevar este negocio." },
   "ficaram de fora pelo limite de 50 por vez. Selecione-os de novo para levar.": {
     es: "quedaron fuera por el límite de 50 por vez. Selecciónelos de nuevo para llevarlos.",
@@ -23651,6 +23864,63 @@ export const DICIONARIO: Traducoes = {
   "Salvar teto": { es: "Guardar límite" },
   "Use um número inteiro de 1 a 200.": { es: "Usa un número entero entre 1 y 200." },
   "Deixe em branco para não mudar.": { es: "Déjalo en blanco para no cambiarlo." },
+  "Agenda do Outlook desta instalação": { es: "Agenda de Outlook de esta instalación" },
+  "Cadastre aqui o aplicativo registrado no Microsoft Entra ID. Depois, cada pessoa conecta a própria conta na Agenda, e o horário ocupado no Outlook deixa de ser oferecido no CRM.": { es: "Registre aquí la aplicación creada en Microsoft Entra ID. Después, cada persona conecta su propia cuenta en la Agenda, y el horario ocupado en Outlook deja de ofrecerse en el CRM." },
+  "No portal do Microsoft Entra, abra Registros de aplicativo e crie um registro.": { es: "En el portal de Microsoft Entra, abra Registros de aplicaciones y cree un registro." },
+  "Em tipos de conta, aceite contas de qualquer diretório e contas pessoais, ou só o seu diretório.": { es: "En tipos de cuenta, acepte cuentas de cualquier directorio y cuentas personales, o solo su directorio." },
+  "Em Autenticação, adicione a plataforma Web com o endereço de retorno abaixo.": { es: "En Autenticación, agregue la plataforma Web con la dirección de retorno de abajo." },
+  "Em Permissões de API, adicione as permissões delegadas User.Read, Calendars.Read e offline_access.": { es: "En Permisos de API, agregue los permisos delegados User.Read, Calendars.Read y offline_access." },
+  "Em Certificados e segredos, crie um segredo do cliente e copie o Valor.": { es: "En Certificados y secretos, cree un secreto de cliente y copie el Valor." },
+  "ID do aplicativo (cliente)": { es: "ID de la aplicación (cliente)" },
+  "Valor do segredo do cliente": { es: "Valor del secreto de cliente" },
+  "O segredo da Microsoft vence. Anote a data e troque antes, senão as agendas param de atualizar.": { es: "El secreto de Microsoft vence. Anote la fecha y cámbielo antes, o las agendas dejarán de actualizarse." },
+  "ID do diretório (opcional)": { es: "ID del directorio (opcional)" },
+  "Deixe em branco para aceitar contas de qualquer empresa e contas pessoais. Preencha se o aplicativo é só do seu diretório.": { es: "Deje en blanco para aceptar cuentas de cualquier empresa y cuentas personales. Complete si la aplicación es solo de su directorio." },
+  "Credenciais da Microsoft salvas.": { es: "Credenciales de Microsoft guardadas." },
+  "A agenda do Outlook precisa ser reconectada:": { es: "La agenda de Outlook debe reconectarse:" },
+  "Agenda do Outlook conectada:": { es: "Agenda de Outlook conectada:" },
+  "Conecte sua agenda do Outlook para o horário ocupado lá não ser oferecido aqui.": { es: "Conecte su agenda de Outlook para que el horario ocupado allí no se ofrezca aquí." },
+  "Reconectar Outlook": { es: "Reconectar Outlook" },
+  "Conectar Outlook": { es: "Conectar Outlook" },
+  "Agenda do Outlook conectada.": { es: "Agenda de Outlook conectada." },
+  "Você cancelou a conexão. Nada mudou.": { es: "Canceló la conexión. Nada cambió." },
+  "A sua empresa exige que o administrador de TI aprove o aplicativo antes de conectar.": { es: "Su empresa exige que el administrador de TI apruebe la aplicación antes de conectar." },
+  "A Microsoft recusou a conexão. Tente de novo.": { es: "Microsoft rechazó la conexión. Inténtelo de nuevo." },
+  "Esta instalação ainda não tem a conexão com a Microsoft configurada.": { es: "Esta instalación aún no tiene configurada la conexión con Microsoft." },
+  "A Microsoft recusou o aplicativo desta instalação. Quem instalou o sistema precisa conferir o segredo.": { es: "Microsoft rechazó la aplicación de esta instalación. Quien instaló el sistema debe revisar el secreto." },
+  "Falta uma chave de segurança nesta instalação. Quem instalou o sistema precisa resolver.": { es: "Falta una clave de seguridad en esta instalación. Quien instaló el sistema debe resolverlo." },
+  "A conexão demorou demais e expirou. Conecte de novo.": { es: "La conexión tardó demasiado y venció. Conecte de nuevo." },
+  "A Microsoft não confirmou a conexão. Tente de novo.": { es: "Microsoft no confirmó la conexión. Inténtelo de nuevo." },
+  "Não consegui ler os dados da conta Microsoft. Tente de novo.": { es: "No pude leer los datos de la cuenta Microsoft. Inténtelo de nuevo." },
+  "Faltou a permissão de leitura da agenda. Conecte de novo e aceite o pedido.": { es: "Faltó el permiso de lectura de la agenda. Conecte de nuevo y acepte la solicitud." },
+  "A conexão funcionou, mas não consegui salvar. Tente de novo.": { es: "La conexión funcionó, pero no pude guardar. Inténtelo de nuevo." },
+  "Não consegui conectar sua agenda do Outlook.": { es: "No pude conectar su agenda de Outlook." },
+  "Suas agendas do Outlook": { es: "Sus agendas de Outlook" },
+  "Marque as agendas cujo horário ocupado deve ser descontado. A leitura é atualizada a cada poucos minutos, e o conteúdo dos eventos não é guardado.": { es: "Marque las agendas cuyo horario ocupado debe descontarse. La lectura se actualiza cada pocos minutos y el contenido de los eventos no se guarda." },
+  "Conectar outra conta do Outlook": { es: "Conectar otra cuenta de Outlook" },
+  "O ID do aplicativo tem o formato 00000000-0000-0000-0000-000000000000.": { es: "El ID de la aplicación tiene el formato 00000000-0000-0000-0000-000000000000." },
+  "Copie só o valor do segredo do cliente, sem espaços nem aspas.": { es: "Copie solo el valor del secreto de cliente, sin espacios ni comillas." },
+  "Confira o ID do diretório.": { es: "Revise el ID del directorio." },
+  "A chave de cifra desta instalação está ausente; o segredo não foi gravado.": { es: "Falta la clave de cifrado de esta instalación; el secreto no se guardó." },
+  "O Outlook pediu para aguardar. A leitura volta sozinha.": { es: "Outlook pidió esperar. La lectura se reanudará sola." },
+  "O Outlook recusou o acesso à agenda. Reconecte a conta.": { es: "Outlook rechazó el acceso a la agenda. Reconecte la cuenta." },
+  "Não foi possível atualizar a agenda do Outlook. Tentaremos de novo.": { es: "No fue posible actualizar la agenda de Outlook. Lo intentaremos de nuevo." },
+  "Há um evento no Outlook com horário que a leitura não consegue usar.": { es: "Hay un evento en Outlook con un horario que la lectura no puede usar." },
+  "A autorização do Outlook venceu. Conecte a conta de novo.": { es: "La autorización de Outlook venció. Conecte la cuenta de nuevo." },
+  "Confira as agendas escolhidas.": { es: "Revise las agendas elegidas." },
+  "Agenda não encontrada.": { es: "Agenda no encontrada." },
+  "Não há agenda do Outlook conectada para esta pessoa.": { es: "No hay agenda de Outlook conectada para esta persona." },
+  "ocupado na agenda externa": { es: "ocupado en la agenda externa" },
+  "Ocupação da agenda externa ainda não verificada neste período.": { es: "La ocupación de la agenda externa aún no se ha verificado en este período." },
+  "Contas e calendários do Outlook": { es: "Cuentas y calendarios de Outlook" },
+  "Agenda do Outlook": { es: "Agenda de Outlook" },
+  "Aplicativo da Microsoft: cliente e segredo para a agenda": { es: "Aplicación de Microsoft: cliente y secreto para la agenda" },
+  "Cada pessoa conecta a própria agenda do Outlook, e o horário ocupado lá não é oferecido aqui.": { es: "Cada persona conecta su propia agenda de Outlook, y el horario ocupado allí no se ofrece aquí." },
+  "Cadastre o aplicativo da Microsoft na tela Agenda do Outlook.": { es: "Registre la aplicación de Microsoft en la pantalla Agenda de Outlook." },
+  // #4593 — a busca das listas de Follow-ups e de Funis casa também com o
+  // gatilho do fluxo e com as etapas do funil; a caixa diz isso.
+  "Buscar por nome ou gatilho…": { es: "Buscar por nombre o disparador…" },
+  "Buscar por nome ou etapa…": { es: "Buscar por nombre o etapa…" },
 };
 
 /**

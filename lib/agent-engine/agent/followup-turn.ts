@@ -100,6 +100,7 @@ import { enviarComSaidaConfiguravel } from "@/lib/prospecting/saida-configuravel
 import { redacaoQuePassaNaJanela } from "@/lib/followup/variacoes-do-passo";
 import { loadRecentCopies, loadSpinningKnobs } from "../spinning/store";
 import { carregarBlocoDoNegocio } from './negocio-do-followup';
+import { semACitacao } from './citacao-da-bolha';
 
 
 const DAY_MS = 86_400_000;
@@ -438,7 +439,7 @@ async function idDaResposta(
         and sent_at >= $4::timestamptz and sent_at < $4::timestamptz + interval '1 second'
       order by sent_at desc, id desc
       limit 1`,
-    [orgId, conversationId, resposta.body, resposta.sent_at],
+    [orgId, conversationId, semACitacao(resposta.body), resposta.sent_at],
   );
   return rows[0]?.id ?? null;
 }
@@ -851,6 +852,7 @@ async function runRetomadaAoDevolver(
     `select direction, sent_via, type, body, media_url, media_storage_path, media_derived_text
        from messages
       where organization_id = $1 and conversation_id = $2
+        and coalesce(metadata->>'dispatch_mode', '') <> 'institutional'
       order by coalesce(sent_at, created_at) desc, created_at desc, id desc
       limit $3`,
     [target.tenantId, target.conversationId, FALAS_DA_EQUIPE_LIDAS],

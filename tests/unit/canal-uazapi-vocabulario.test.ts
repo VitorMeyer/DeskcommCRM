@@ -13,7 +13,7 @@ import { CHANNEL_SESSION_REF_COLUMNS, resolveSessionRef } from "@/lib/channels/s
 import { fonteDeTemplates } from "@/lib/channels/templates-fonte";
 
 const UAZAPI = "uazapi" as const;
-const MIGRATION = "supabase/migrations/20261126220705_9500_canal_uazapi.sql";
+const MIGRATION = "supabase/migrations/20261201220823_9613_canal_uazapi.sql";
 
 describe("canal uazapi — vocabulário e seam", () => {
   it("declara perfil de canal livre, com risco de banimento e grupos", () => {

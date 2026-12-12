@@ -9,6 +9,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { lerEnvelopeUazapi } from "@/lib/channels/uazapi/envelope";
+import { linhaDaMensagemDeGrupo } from "@/lib/grupos/ingest";
 
 const fixture = (nome: string) =>
   readFileSync(join(process.cwd(), "tests/fixtures/uazapi", `${nome}.json`), "utf8");
@@ -125,6 +126,35 @@ describe("grupo", () => {
         },
       },
     });
+  });
+});
+
+describe("documento de grupo", () => {
+  // O documento real é de conversa individual; aqui ele vai para o grupo pelos
+  // dois campos que decidem isso, e o resto do payload fica como chegou.
+  const documentoNoGrupo = (fileName?: unknown) => {
+    const payload = JSON.parse(fixture("messages-inbound-documento"));
+    payload.message.isGroup = true;
+    payload.message.chatid = GRUPO;
+    if (fileName !== undefined) payload.message.content.fileName = fileName;
+    const r = lerEnvelopeUazapi(JSON.stringify(payload));
+    if (!r.ok || r.event.kind !== "group") throw new Error("esperava grupo");
+    return linhaDaMensagemDeGrupo(
+      { ...r.event.entrada, organizationId: "org-1", channelSessionId: "sessao-1" },
+      { contactId: "contato-1", conversationId: "conversa-1" },
+      [],
+      "2026-12-12T12:00:00.000Z",
+    );
+  };
+
+  it("guarda o nome original, como na conversa individual", () => {
+    const linha = documentoNoGrupo();
+    expect(linha.type).toBe("document");
+    expect(String(linha.metadata.media_filename).normalize("NFC")).toBe("Catálogo de teste PDF.pdf");
+  });
+
+  it("nome em branco não vira chave vazia na metadata", () => {
+    expect(documentoNoGrupo("   ").metadata).not.toHaveProperty("media_filename");
   });
 });
 

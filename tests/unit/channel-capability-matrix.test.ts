@@ -53,6 +53,7 @@ const CAPABILITIES = [
   "podeReagir",
   "transmissao",
   "phonebook",
+  "whatsappLabels",
   "statusUpdates",
   "reportaConversao",
   "marcaLidasPorMensagem",

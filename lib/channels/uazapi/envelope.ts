@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import type { EntradaDeGrupo } from "@/lib/grupos/ingest";
 import { corpoDaLocalizacao, lerLocalizacao } from "@/lib/messaging/localizacao";
+import { nomeDeArquivoLimpo } from "@/lib/messaging/media/nome-de-arquivo";
 import type { RemetenteDeGrupo } from "@/lib/messaging/remetente-de-grupo";
 
 import type { ZernioInboundMessage } from "../zernio/webhook";
@@ -295,6 +296,8 @@ export function lerMensagemUazapi(message: Obj, chat: Obj | null): UazapiEnvelop
           mediaUrl: referenciaDaMidia,
           mediaMime: str(content?.mimetype),
           temMidia: referenciaDaMidia !== null,
+          // O nome original do documento, como na conversa individual (#2613).
+          nomeDoArquivo: referenciaDaMidia ? nomeDeArquivoLimpo(content?.fileName) : null,
           sentAt: sentAt ?? new Date().toISOString(),
           // `fromMe`: quem escreveu é o dono do número — o nome no evento é o da loja.
           remetente: outbound ? null : remetenteDoGrupo(message),

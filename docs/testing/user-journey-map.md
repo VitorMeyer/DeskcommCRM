@@ -3816,6 +3816,10 @@ sim. Consertado pela ordem: publicar primeiro, decidir a porta depois.
 
 - [P1] `tests/e2e/conversoes-reprocessamento.spec.ts`: organização SEM conexão direta com a Meta. Com a chave "Enviar vendas pelo canal da conversa" desligada, a seção "O que cada etapa do funil informa à Meta" não aparece; ligada, aparece com as etapas do funil para editar. Evidência: `evidence/regras-meta-pelo-canal/01-regras-visiveis-sem-conexao-direta.png`. Não prova o envio ao provedor (coberto por `tests/unit/conversao-pelo-canal.test.ts`).
 
+### Evento da etapa para quem veio pela página (11/12/2026, #5190)
+
+- [P1] `tests/e2e/conversoes-reprocessamento.spec.ts`: organização SEM conexão direta com a Meta e com a chave "Enviar vendas pelo canal da conversa" ligada. Na etapa ligada, a escolha "Para quem veio pela página do anúncio" nasce em "O mesmo evento", sem aviso. Com "Lead", a tela avisa no ato o que isso custa (o evento acontece menos vezes e mais longe do clique, e vale a origem do primeiro contato do cliente com o anúncio) e que esse evento não sai pelo canal da conversa. "Salvar regras" grava `meta_event_da_pagina` e o evento principal da etapa não vira `Lead`; recarregar traz a mesma escolha e os mesmos avisos; voltar a "O mesmo evento" tira os avisos e grava o campo vazio. Evidência: `evidence/5190-lead-pela-pagina/01-lead-escolhido-com-os-avisos.png` (Lead escolhido, antes de salvar), `evidence/5190-lead-pela-pagina/02-lead-persistido-apos-recarregar.png` (depois de salvar e recarregar; o cartão é o mesmo, e os dois arquivos são iguais byte a byte) e `evidence/5190-lead-pela-pagina/03-de-volta-ao-mesmo-evento.png` (de volta a "O mesmo evento"). Não prova o envio à Meta nem a tela com a conexão direta ligada (a escolha do evento pela origem e a trava do envio estão em `tests/unit/conversoes-meta-por-etapa.test.ts`; o botão de nova tentativa do Histórico, em `tests/unit/conversoes-historico-reprocessa-etapa-da-meta.test.tsx`).
+
 ### Conversões Google: captura e qualificação
 
 - [P1] `tests/e2e/conversoes-reprocessamento.spec.ts`: salvar captura Google pela tela, recarregar configuração, abrir endereço com wbraid e verificar a referência criada. Destino WhatsApp interceptado; não envia mensagem nem comprova atribuição externa.
@@ -4417,7 +4421,7 @@ não entram aqui. Quem liga é a empresa, em `/app/settings/tenant`, cartão Cat
 | J68.6 | Desligar de novo | o valor some da tela e continua no banco | Tela: **NÃO MEDIDO** |
 | J68.7 | Editar só o preço de um produto com estoque | quantidade, controle de estoque e `ativo` não mudam | **PASS (unit)** — `app/api/v1/products/[id]/route.test.ts`. Tela: **NÃO MEDIDO** |
 
-## J75 — Conectar um número pelo WhatsApp hospedado (uazapi) e atender por ele `[P0]` (2026-11-17)
+## J78 — Conectar um número pelo WhatsApp hospedado (uazapi) e atender por ele `[P0]` (2026-11-17)
 
 Contexto: PRD 07 (`docs/prd/07-prd-uazapi-canal.md`). Módulo da instalação `canal_uazapi`,
 desligado de fábrica; a empresa conecta uma instância criada no painel da uazapi colando URL e
@@ -4430,39 +4434,39 @@ celular faz o papel do cliente; (d) um grupo de teste com o número da empresa e
 
 | # | Caso | Expectativa | Resultado |
 |---|------|-------------|-----------|
-| J75.1 `[P0]` | Ligar o módulo em Administração › Sistema | a aba "Uazapi" aparece em Conexões; desligado, ela some e `GET /api/v1/channels/hosted-session` responde 404 | PASS (2026-11-17, `026a673`) |
-| J75.2 `[P0]` | Colar URL e token **errado** | "Token recusado pelo servidor." escrito na aba; nada gravado | PASS (2026-11-26, `a97e572`): um token inventado foi recusado na aba; a linha não mudou (mesmo token, mesmo estado) e nada foi auditado. O token de uma instância free colado com o servidor da paga também foi recusado — certo: o token vale no servidor do campo "Servidor", e com o servidor dela a troca passou (J75.22) |
-| J75.3 `[P0]` | Colar URL e token certos | "Servidor validado e conexão salva."; a aba mostra a conexão sem número | PASS (2026-11-17) |
-| J75.4 `[P0]` | Gerar QR Code e ler pelo celular da empresa | enquanto o QR está na tela, o estado **não** é "conectado"; depois de ler, conectado com o número | PASS depois de dois consertos (2026-11-17): a conexão ficou WORKING **sem número** — o webhook gravava só o status e a tela parava de consultar no primeiro WORKING (`54cf8f933`), e `GET /instance/status` real traz `status.jid` em TEXTO, não o `{ user }` da especificação (`2a15cb42f`). Provado em `2a15cb4` |
-| J75.5 `[P1]` | Parear por código (telefone) em vez de QR | o código aparece e, digitado no celular, conecta | PASS (2026-11-26, `a97e572`): de volta à instância paga (depois do J75.22), o código digitado no celular da empresa conectou — `connecting` às 21:36:56, `connected` às 21:37:39, com número |
-| J75.6 `[P1]` | A instância já tinha outro webhook no painel da uazapi (ex.: uma automação) | depois de conectar, o webhook dela continua lá, ao lado do do CRM | PASS (2026-11-19, `683cb8b`): com um segundo webhook criado no painel (outro domínio), ligar e desligar um grupo regravou só o do CRM (auditado, filtro confirmado), e o outro ficou com o mesmo id e a mesma configuração. O caminho de salvar a conexão (`registrarWebhookDaConexao`) roda de novo no J75.22 |
-| J75.7 `[P0]` | O cliente manda "oi" | conversa nova no Inbox, com o nome e o telefone do cliente | PASS (2026-11-17): nome em `display_name`, telefone e LID; lead criado pela entrada |
-| J75.8 `[P0]` | O atendente responde pelo Inbox | chega no celular do cliente; os tiques passam a entregue e lido, sem voltar atrás | PASS (2026-11-17): entregue em 2 s, lida em 46 s; o `Delivered` chegou 3 vezes e foi aplicado uma |
-| J75.9 `[P0]` | O dono responde **pelo celular da empresa** | a mensagem entra na MESMA conversa do cliente (nenhum contato novo com o número da empresa) e a IA pausa nessa conversa | PASS (2026-11-17): enviada, `external_device`, mesma conversa, nenhum contato novo; IA pausada por 1 h (log `[atendimento-manual]`) |
-| J75.10 `[P1]` | O cliente manda foto, áudio e documento | os três aparecem e abrem; o áudio toca | PASS com conserto (2026-11-17): foto, áudio e documento copiados com o tamanho exato; o documento ficava **sem nome** (`552efd20b`). Descrição/transcrição por IA pendentes por falta de chave de IA (esperado) |
-| J75.11 `[P1]` | O atendente manda foto, documento, áudio gravado, contato e localização | os cinco chegam no celular do cliente | PASS parcial (2026-11-17, `552efd2`): imagem (png), áudio gravado (ogg/opus), PDF e contato saíram e foram **lidos** pelo cliente; localização não se aplica pela tela: o Inbox não oferece esse envio em nenhum canal (existe pela API e pelo MCP) |
-| J75.12 `[P1]` | O cliente **edita** uma mensagem | a conversa mostra o texto novo na mesma bolha; nenhuma bolha duplicada | PASS (2026-11-17): mesma linha, `edited_at` carimbado |
-| J75.13 `[P1]` | O cliente **reage** com 👍 a uma mensagem nossa | a reação aparece sobre a mensagem; tirar a reação a remove | PASS (2026-11-17): a reação entrou ligada ao alvo, e tirá-la a removeu |
-| J75.14 `[P1]` | O atendente reage pelo Inbox | a reação chega no celular do cliente | PASS (2026-11-19): dois 👍 enviados pelo Inbox, aceitos pela uazapi com id, auditados (`message.reaction_sent`) e vistos no celular do cliente |
-| J75.15 `[P1]` | O cliente **apaga para todos** | a mensagem fica no histórico, marcada como apagada | PASS (2026-11-17): `revoked_at` carimbado, a linha permanece |
-| J75.16 `[P0]` | Alguém escreve no grupo de teste, **sem** o grupo ligado | nada aparece no Inbox; nenhum contato novo; a IA não responde | PASS (2026-11-17): mensagem de outro grupo do número, não ligado, não criou conversa nem contato |
-| J75.17 `[P1]` | Conexões › Grupos lista os grupos do número; ligar o grupo de teste | mensagens do grupo entram numa conversa do GRUPO, com o nome de quem escreveu em cada bolha; a IA não responde | PASS (2026-11-17): o grupo apareceu na lista pela API real, ligou (auditado), o filtro do webhook NA INSTÂNCIA trocou para receber grupos, e a mensagem entrou na conversa do grupo com o autor em `group_sender`; nenhum despacho de IA |
-| J75.18 `[P2]` | Ligar "IA responde" naquele grupo | a IA passa a responder no grupo | PASS depois de dois consertos (2026-11-19): com o número em modo de teste, a IA não respondia em grupo nenhum (`fora_da_lista_de_teste`: a lista olha o contato da conversa, e o de um grupo é o próprio grupo); por decisão do dono, a chave do grupo passou a ser a autorização dele (`352570035`). Provado em `3525700`: "eu teste AI" às 21:12:00 → resposta do agente no grupo às 21:12:29. A resposta ficava em "enviada" porque o recibo de grupo vem por participante (`GroupReceipts`), e o parser o ignorava (`c4c53aeae`) |
-| J75.19 `[P1]` | Desligar o último grupo ligado | mensagens de grupo param de chegar | PASS (2026-11-17): desligado e auditado; o filtro do webhook NA INSTÂNCIA voltou a `wasSentByApi, isGroupYes`, e nenhuma mensagem de grupo entrou depois |
-| J75.20 `[P0]` | Agente de IA publicado, com acesso a este número | responde o cliente por este canal, com "digitando…" antes; caso que atravessa o agente mede o PAR (a tela + a ferramenta chamada direto, com o mesmo texto) | PASS (2026-11-19, `683cb8b`): com o número de teste na lista do canal, "teste ai" das 20:23:54 recebeu a resposta do agente publicado às 20:24:16 (`claude-sonnet-5-5`, turno de 12,5 s), entregue às 20:24:17; o "digitando…" apareceu no celular. A mensagem anterior à publicação foi pulada sem gasto. Par: o turno não chamou ferramenta (só texto); o lado direto do canal é o envio pelo Inbox do J75.8 |
-| J75.21 `[P1]` | Desconectar e reconectar por QR | o estado muda na hora; reconectado, as conversas seguem nas mesmas linhas | PASS (2026-11-26, `a97e572`): desconectado às 21:40:42, QR gerado (`channel.reconnected`) e lido, conectado às 21:41:26. O "oi" do cliente das 21:41:55 entrou na conversa aberta em 17/11 (nenhum contato nem conversa nova), e a resposta automática saiu às 21:42:12, entregue |
-| J75.22 `[P1]` | Trocar o token por o de OUTRA instância, com o número desconectado | a conexão continua sendo a mesma linha (histórico e acesso da IA preservados) | PASS (2026-11-26, `a97e572`): a troca para uma instância free, em OUTRO servidor (`free.uazapi.com`), manteve a mesma linha com as 53 conversas, o modo de teste, o número de teste e o grupo com IA. O webhook do CRM saiu da instância paga e o outro webhook dela (webhook.site) ficou com o mesmo id e a mesma configuração; o do CRM entrou na free; `channel.connected` auditou `webhook_da_instancia_anterior: "removido"`. A volta para a paga fez o mesmo no sentido contrário: a free, viva, ficou sem webhook nenhum |
-| J75.23 `[P1]` | Remover a conexão | a aba volta ao formulário vazio; a instância continua no painel da uazapi; as conversas ficam no histórico | PASS (2026-11-26, `a97e572`): a conexão foi arquivada às 21:42:33 (`channel.archived` com 53 conversas e 790 mensagens) e o número desconectado na instância, sem nenhuma conexão uazapi ativa depois. A instância segue na uazapi (`GET /instance/status` 200, `disconnected`) com o webhook.site intacto; o webhook do CRM ficou nela apontando para o caminho girado, que responde 404 `unknown webhook token` — a decisão do dono de 2026-11-19 |
-| J75.24 `[P2]` | Desligar o módulo com a conexão ativa | a aba some; mensagens do cliente continuam chegando | PASS (2026-11-19): módulo desligado às 20:08:26 (auditado), a aba sumiu e a mensagem do cliente das 20:08:53 entrou no Inbox |
-| J75.25 `[P1]` | Escolher estado e cidade em "Região do número" e aplicar | a região salva aparece como "Em uso"; a conexão segue conectada e passa a sair pela cidade no próximo ciclo; cidade fora do catálogo é recusada | PASS (2026-11-17, `683cb8b`): Lagoa Santa – MG aplicada pela tela e auditada; a instância passou a `proxy_managed_state=mg`, `proxy_managed_city=lagoasanta`, com modo `internal`, sem contingência e sem erro de teste, e continuou conectada. A recusa de cidade fora do catálogo foi provada só no teste da rota, porque a tela oferece apenas cidades do catálogo. O IP de saída da cidade não foi medido |
+| J78.1 `[P0]` | Ligar o módulo em Administração › Sistema | a aba "Uazapi" aparece em Conexões; desligado, ela some e `GET /api/v1/channels/hosted-session` responde 404 | PASS (2026-11-17, `026a673`) |
+| J78.2 `[P0]` | Colar URL e token **errado** | "Token recusado pelo servidor." escrito na aba; nada gravado | PASS (2026-11-26, `a97e572`): um token inventado foi recusado na aba; a linha não mudou (mesmo token, mesmo estado) e nada foi auditado. O token de uma instância free colado com o servidor da paga também foi recusado — certo: o token vale no servidor do campo "Servidor", e com o servidor dela a troca passou (J78.22) |
+| J78.3 `[P0]` | Colar URL e token certos | "Servidor validado e conexão salva."; a aba mostra a conexão sem número | PASS (2026-11-17) |
+| J78.4 `[P0]` | Gerar QR Code e ler pelo celular da empresa | enquanto o QR está na tela, o estado **não** é "conectado"; depois de ler, conectado com o número | PASS depois de dois consertos (2026-11-17): a conexão ficou WORKING **sem número** — o webhook gravava só o status e a tela parava de consultar no primeiro WORKING (`54cf8f933`), e `GET /instance/status` real traz `status.jid` em TEXTO, não o `{ user }` da especificação (`2a15cb42f`). Provado em `2a15cb4` |
+| J78.5 `[P1]` | Parear por código (telefone) em vez de QR | o código aparece e, digitado no celular, conecta | PASS (2026-11-26, `a97e572`): de volta à instância paga (depois do J78.22), o código digitado no celular da empresa conectou — `connecting` às 21:36:56, `connected` às 21:37:39, com número |
+| J78.6 `[P1]` | A instância já tinha outro webhook no painel da uazapi (ex.: uma automação) | depois de conectar, o webhook dela continua lá, ao lado do do CRM | PASS (2026-11-19, `683cb8b`): com um segundo webhook criado no painel (outro domínio), ligar e desligar um grupo regravou só o do CRM (auditado, filtro confirmado), e o outro ficou com o mesmo id e a mesma configuração. O caminho de salvar a conexão (`registrarWebhookDaConexao`) roda de novo no J78.22 |
+| J78.7 `[P0]` | O cliente manda "oi" | conversa nova no Inbox, com o nome e o telefone do cliente | PASS (2026-11-17): nome em `display_name`, telefone e LID; lead criado pela entrada |
+| J78.8 `[P0]` | O atendente responde pelo Inbox | chega no celular do cliente; os tiques passam a entregue e lido, sem voltar atrás | PASS (2026-11-17): entregue em 2 s, lida em 46 s; o `Delivered` chegou 3 vezes e foi aplicado uma |
+| J78.9 `[P0]` | O dono responde **pelo celular da empresa** | a mensagem entra na MESMA conversa do cliente (nenhum contato novo com o número da empresa) e a IA pausa nessa conversa | PASS (2026-11-17): enviada, `external_device`, mesma conversa, nenhum contato novo; IA pausada por 1 h (log `[atendimento-manual]`) |
+| J78.10 `[P1]` | O cliente manda foto, áudio e documento | os três aparecem e abrem; o áudio toca | PASS com conserto (2026-11-17): foto, áudio e documento copiados com o tamanho exato; o documento ficava **sem nome** (`552efd20b`). Descrição/transcrição por IA pendentes por falta de chave de IA (esperado) |
+| J78.11 `[P1]` | O atendente manda foto, documento, áudio gravado, contato e localização | os cinco chegam no celular do cliente | PASS parcial (2026-11-17, `552efd2`): imagem (png), áudio gravado (ogg/opus), PDF e contato saíram e foram **lidos** pelo cliente; localização não se aplica pela tela: o Inbox não oferece esse envio em nenhum canal (existe pela API e pelo MCP) |
+| J78.12 `[P1]` | O cliente **edita** uma mensagem | a conversa mostra o texto novo na mesma bolha; nenhuma bolha duplicada | PASS (2026-11-17): mesma linha, `edited_at` carimbado |
+| J78.13 `[P1]` | O cliente **reage** com 👍 a uma mensagem nossa | a reação aparece sobre a mensagem; tirar a reação a remove | PASS (2026-11-17): a reação entrou ligada ao alvo, e tirá-la a removeu |
+| J78.14 `[P1]` | O atendente reage pelo Inbox | a reação chega no celular do cliente | PASS (2026-11-19): dois 👍 enviados pelo Inbox, aceitos pela uazapi com id, auditados (`message.reaction_sent`) e vistos no celular do cliente |
+| J78.15 `[P1]` | O cliente **apaga para todos** | a mensagem fica no histórico, marcada como apagada | PASS (2026-11-17): `revoked_at` carimbado, a linha permanece |
+| J78.16 `[P0]` | Alguém escreve no grupo de teste, **sem** o grupo ligado | nada aparece no Inbox; nenhum contato novo; a IA não responde | PASS (2026-11-17): mensagem de outro grupo do número, não ligado, não criou conversa nem contato |
+| J78.17 `[P1]` | Conexões › Grupos lista os grupos do número; ligar o grupo de teste | mensagens do grupo entram numa conversa do GRUPO, com o nome de quem escreveu em cada bolha; a IA não responde | PASS (2026-11-17): o grupo apareceu na lista pela API real, ligou (auditado), o filtro do webhook NA INSTÂNCIA trocou para receber grupos, e a mensagem entrou na conversa do grupo com o autor em `group_sender`; nenhum despacho de IA |
+| J78.18 `[P2]` | Ligar "IA responde" naquele grupo | a IA passa a responder no grupo | PASS depois de dois consertos (2026-11-19): com o número em modo de teste, a IA não respondia em grupo nenhum (`fora_da_lista_de_teste`: a lista olha o contato da conversa, e o de um grupo é o próprio grupo); por decisão do dono, a chave do grupo passou a ser a autorização dele (`352570035`). Provado em `3525700`: "eu teste AI" às 21:12:00 → resposta do agente no grupo às 21:12:29. A resposta ficava em "enviada" porque o recibo de grupo vem por participante (`GroupReceipts`), e o parser o ignorava (`c4c53aeae`) |
+| J78.19 `[P1]` | Desligar o último grupo ligado | mensagens de grupo param de chegar | PASS (2026-11-17): desligado e auditado; o filtro do webhook NA INSTÂNCIA voltou a `wasSentByApi, isGroupYes`, e nenhuma mensagem de grupo entrou depois |
+| J78.20 `[P0]` | Agente de IA publicado, com acesso a este número | responde o cliente por este canal, com "digitando…" antes; caso que atravessa o agente mede o PAR (a tela + a ferramenta chamada direto, com o mesmo texto) | PASS (2026-11-19, `683cb8b`): com o número de teste na lista do canal, "teste ai" das 20:23:54 recebeu a resposta do agente publicado às 20:24:16 (`claude-sonnet-5-5`, turno de 12,5 s), entregue às 20:24:17; o "digitando…" apareceu no celular. A mensagem anterior à publicação foi pulada sem gasto. Par: o turno não chamou ferramenta (só texto); o lado direto do canal é o envio pelo Inbox do J78.8 |
+| J78.21 `[P1]` | Desconectar e reconectar por QR | o estado muda na hora; reconectado, as conversas seguem nas mesmas linhas | PASS (2026-11-26, `a97e572`): desconectado às 21:40:42, QR gerado (`channel.reconnected`) e lido, conectado às 21:41:26. O "oi" do cliente das 21:41:55 entrou na conversa aberta em 17/11 (nenhum contato nem conversa nova), e a resposta automática saiu às 21:42:12, entregue |
+| J78.22 `[P1]` | Trocar o token por o de OUTRA instância, com o número desconectado | a conexão continua sendo a mesma linha (histórico e acesso da IA preservados) | PASS (2026-11-26, `a97e572`): a troca para uma instância free, em OUTRO servidor (`free.uazapi.com`), manteve a mesma linha com as 53 conversas, o modo de teste, o número de teste e o grupo com IA. O webhook do CRM saiu da instância paga e o outro webhook dela (webhook.site) ficou com o mesmo id e a mesma configuração; o do CRM entrou na free; `channel.connected` auditou `webhook_da_instancia_anterior: "removido"`. A volta para a paga fez o mesmo no sentido contrário: a free, viva, ficou sem webhook nenhum |
+| J78.23 `[P1]` | Remover a conexão | a aba volta ao formulário vazio; a instância continua no painel da uazapi; as conversas ficam no histórico | PASS (2026-11-26, `a97e572`): a conexão foi arquivada às 21:42:33 (`channel.archived` com 53 conversas e 790 mensagens) e o número desconectado na instância, sem nenhuma conexão uazapi ativa depois. A instância segue na uazapi (`GET /instance/status` 200, `disconnected`) com o webhook.site intacto; o webhook do CRM ficou nela apontando para o caminho girado, que responde 404 `unknown webhook token` — a decisão do dono de 2026-11-19 |
+| J78.24 `[P2]` | Desligar o módulo com a conexão ativa | a aba some; mensagens do cliente continuam chegando | PASS (2026-11-19): módulo desligado às 20:08:26 (auditado), a aba sumiu e a mensagem do cliente das 20:08:53 entrou no Inbox |
+| J78.25 `[P1]` | Escolher estado e cidade em "Região do número" e aplicar | a região salva aparece como "Em uso"; a conexão segue conectada e passa a sair pela cidade no próximo ciclo; cidade fora do catálogo é recusada | PASS (2026-11-17, `683cb8b`): Lagoa Santa – MG aplicada pela tela e auditada; a instância passou a `proxy_managed_state=mg`, `proxy_managed_city=lagoasanta`, com modo `internal`, sem contingência e sem erro de teste, e continuou conectada. A recusa de cidade fora do catálogo foi provada só no teste da rota, porque a tela oferece apenas cidades do catálogo. O IP de saída da cidade não foi medido |
 
 Casos do dono do produto (a preencher): cada um com quem manda o quê, por onde, e o que deveria
-acontecer na tela — vira linha `J75.25+` nesta tabela e, quando der, teste automatizado com o
+acontecer na tela — vira linha `J78.25+` nesta tabela e, quando der, teste automatizado com o
 payload real capturado.
 
 Fora deste roteiro, conhecido: (1) remover a conexão gira o endereço de entrada, mas o webhook
 antigo do CRM fica na instância apontando para um endereço que responde 404 até a próxima conexão
-(que o reaproveita) — decisão do dono em 2026-11-19; na TROCA de instância (J75.22) o CRM apaga o
+(que o reaproveita) — decisão do dono em 2026-11-19; na TROCA de instância (J78.22) o CRM apaga o
 próprio webhook da anterior; (2) o limite temporário do WhatsApp (erro 463) não é provocável sob comando —
 registrar se acontecer; (3) uma sessão parada não religa sozinha.
 
@@ -4880,3 +4884,75 @@ Spec: `tests/e2e/sidebar-scroll-lock.spec.ts`, incluída na parte 8 do CI.
 ### [P1] Número sem WhatsApp ao iniciar conversa
 
 `tests/e2e/numero-sem-whatsapp.spec.ts`: Inbox → Iniciar conversa → telefone sintético → recusa legível antes de criar conversa. Em conversa legada, envio fica failed com motivo visível e natureza permanente; consulta inconclusiva continua permitindo envio. Supabase real do baseline e servidor HTTP simulado local, sem consulta de números nem envio no WhatsApp real. Evidências em evidence/numero-sem-whatsapp/.
+
+## J75 — Atalhos externos no menu `[P1]`
+
+O dono da instalação cadastra em `/admin/marca` até 3 links que aparecem no fim do menu lateral de
+todas as organizações (o revendedor que vende o CRM junto com outro sistema, uma central de ajuda,
+um portal de faturas). Spec: `tests/e2e/atalhos-externos-no-menu.spec.ts`; evidência em
+`evidence/atalhos-externos/`.
+
+| # | Jornada | Status |
+|---|---|---|
+| J75.1 | O dono cadastra "Central de ajuda" → `https://ajuda.exemplo.test` e um `viewer` de OUTRA organização vê o item no computador e no celular, aberto (nome) e recolhido (inicial num círculo) | **PASS** — mesma spec. Evidência: `evidence/atalhos-externos/1-admin-marca-atalho-cadastrado.png`, `evidence/atalhos-externos/2-menu-aberto-computador.png`, `evidence/atalhos-externos/3-menu-recolhido-inicial.png`, `evidence/atalhos-externos/4-gaveta-celular.png` |
+| J75.2 | O clique abre um popup no endereço exato, com `target="_blank"`, `rel="noopener noreferrer"` e o host no `title`; a aba do CRM continua | **PASS** — destino interceptado com `context.route`, conferido por `popup.url()` |
+| J75.3 | Sem atalho, nenhum `[data-atalho-externo]` no DOM; com 3 a 1280×900, o rodapé fixo (Configurações, Ajuda) segue inteiro e os atalhos se alcançam rolando a `<nav>` | **PASS** — mesma spec. Evidência: `evidence/atalhos-externos/5-tres-atalhos-rodape-inteiro.png` |
+
+## Quadro de um funil grande: a etapa aberta desenha por partes `[P1]` (#4321)
+
+Funil com milhares de negócios, mil deles numa etapa aberta: o quadro desenha 100 por etapa aberta e
+oferece "Mostrar mais". Evidência e medição em `evidence/4321-quadro-funil-grande/` (prova dirigida
+por Playwright em banco fresco do `baseline.sql`, dados falsos).
+
+| # | Jornada | Status |
+|---|---|---|
+| 1 | Abrir o funil: etapa com 1.000 negócios mostra 100 cards, o contador diz 1000; etapa com 50 aparece inteira, sem botão | **PASS** (`evidence/4321-quadro-funil-grande/prova-1-mostrar-mais.png`) |
+| 2 | "Mostrar mais 100" leva a 200 cards; a busca alcança um negócio ainda não desenhado | **PASS** (`evidence/4321-quadro-funil-grande/prova-2-busca.png`) |
+| 3 | Reordenar e mover um card de etapa continua gravando depois de recarregar | **PASS** pelo teclado (`evidence/4321-quadro-funil-grande/prova-3-depois-do-arraste.png`); mouse não medido |
+
+### Fila de follow-ups: paginação e ordenação
+
+Na prova registrada em 8 de dezembro de 2026, a fila foi aberta com enrollments e promessas em um ambiente local com baseline. As capturas mostram a primeira página em andamento (`evidence/2026-12-08-fila-followups-paginada/01-fila-em-andamento-pagina-1.png`), a segunda página (`evidence/2026-12-08-fila-followups-paginada/02-fila-pagina-2.png`), a ordenação por status (`evidence/2026-12-08-fila-followups-paginada/03-ordenado-por-status.png`), todos os status ordenados por fluxo (`evidence/2026-12-08-fila-followups-paginada/04-todos-os-status-por-fluxo.png`) e a apresentação no celular (`evidence/2026-12-08-fila-followups-paginada/05-celular.png`). A prova usou 48 registros e não mede desempenho de filas grandes.
+
+## Painéis de origem e vendas `[P1]`
+
+Em Análise, a gestão lê o funil por período e investiga a atribuição registrada de cada
+contato, inclusive os que chegaram sem rastreio. A jornada automatizada
+(`tests/e2e/paineis-de-origem-e-vendas.spec.ts`) confere o valor de um ganho, a conversão,
+o filtro de origem e a continuidade até a ficha do contato.
+
+### Nova proposta: negócio antigo, rascunho existente e descarte
+
+Prova de 11 de dezembro de 2026, com a versão compilada do app e Supabase local (cenário de 486 negócios).
+
+- Aberta por `?lead_id=` de um negócio de dois anos, a tela já o traz escolhido e sugere a validade configurada, de 10 dias (`evidence/propostas-nova-proposta/1-preselecao.png`).
+- Buscar `joao` encontra o negócio de João Conceição (`evidence/propostas-nova-proposta/2-busca.png`).
+- O rascunho sem itens não mostra total zerado (`evidence/propostas-nova-proposta/3-editor.png`).
+- Negócio que já tem rascunho oferece abrir, descartar e criar outro, ou cancelar (`evidence/propostas-nova-proposta/4-rascunho-existente.png`).
+- Descartar pede confirmação na janela do sistema (`evidence/propostas-nova-proposta/5-descartar.png`).
+
+## J77 — Hotelaria: instalar, ligar, cadastrar o hotel e a reserva chegar na conversa `[P0]` (2026-12-11)
+
+Módulo opcional `hotelaria` (ADR-0002, migration 9636; PR #5644). Guia de quem conecta um PMS:
+[`docs/integracao/hotelaria-adaptadores.md`](../integracao/hotelaria-adaptadores.md). Mapa vivo:
+[`docs/architecture/hotelaria.architecture.json`](../architecture/hotelaria.architecture.json).
+
+Spec: `tests/e2e/hotelaria-reserva-chega-na-conversa.spec.ts` (CI `e2e`, `SPECS_PARTE_7`). Capturas em
+`evidence/hotelaria/`.
+
+| Caso | O quê | Prioridade | Prova | Onde |
+|---|---|---|---|---|
+| J77.1 | Instalar "Hotelaria" em `/admin/modulos` (dono do servidor) | P0 | O cartão `modulo-hotelaria` fica "instalado" | spec, passo 1 |
+| J77.2 | Instalada mas desligada na empresa: `/app/hotelaria` não existe | P0 | Página "não encontrada", nenhum cartão do painel | spec, passo 2; `app/app/hotelaria/page.test.tsx` |
+| J77.3 | Ligar em Configurações › Hotelaria | P0 | O interruptor liga e aparece "Abrir hotéis" | spec, passo 3 |
+| J77.4 | Cadastrar o hotel e ler o endereço e o segredo na tela | P0 | "Hotel cadastrado", endereço `/api/v1/hotelaria/entrada/<token>` e o segredo uma vez | spec, passo 4 |
+| J77.5 | A primeira reserva chega pelo webhook com o segredo no cabeçalho | P0 | 200 com recibo `processado`; o hóspede em "Chegam hoje" no painel | spec, passos 5 e 7 |
+| J77.6 | O PMS reenvia a mesma entrega | P0 | 200 com recibo `repetido`; nada muda, nenhum evento a mais | spec, passo 6; `lib/hotelaria/ingestao.test.ts` |
+| J77.7 | A conversa do hóspede mostra a estadia | P0 | Bloco Hospedagem (aba Negócio) com o nome do hotel, sem transbordar a lateral | spec, passo 8 |
+| J77.8 | Entrega com campo faltando | P1 | 422 com `chegada: obrigatório`; a aba Conexão lista o recibo "Recusado" com o motivo | spec, passo 9 |
+| J77.9 | Tradutor: capturar uma reserva de exemplo, mapear, pré-visualizar e salvar | P1 | A pré-visualização mostra a reserva entendida; salvar apaga a amostra | `app/api/v1/hotelaria/propriedades/[id]/amostra` e `previa` (testes de rota); **sem spec de tela** |
+| J77.10 | Jornada pronta: criar as automações da estadia, desligadas | P1 | "{n} automações criadas." e as regras desligadas em `/app/webhooks` | `app/api/v1/hotelaria/propriedades/[id]/jornada/route.test.ts`; **sem spec de tela** |
+| J77.11 | Avaliação: check-out pede a nota; nota ≥ 4 manda o link; nota ≤ 2 vira tarefa | P1 | O evento `satisfaction.rated` aciona a regra certa | `lib/hotelaria/jornada.test.ts` e os testes do núcleo (`request_satisfaction`); **sem spec de tela** |
+
+**Não provado pela tela:** o envio real pelo WhatsApp (a spec não sobe WAHA), as mensagens da jornada pronta saindo
+nos dias certos (cron `hotelaria-data-da-estadia`) e a IA lendo a estadia numa conversa de verdade.

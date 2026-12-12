@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { sql } from "./gov-helpers";
 
 /**
- * 9614 · o histórico do pareamento do canal hospedado (PRD 07), cobrado no banco
+ * 9700 · o histórico do pareamento do canal hospedado (PRD 07), cobrado no banco
  * que o CLONE recebe (`baseline.sql`):
  *
  *  - `importacoes_de_historico.origem` aceita `'pareamento'` SEM perder `'manual'`
@@ -24,7 +24,7 @@ beforeAll(() => {
       values ('${contato}', '${org}', 'Grupo', 'Grupo', 'whatsapp_group', 'whatsapp_group', '{"group_chat_id":"120363000000000001@g.us"}');`);
 });
 
-describe("9614 · a origem do pareamento", () => {
+describe("9700 · a origem do pareamento", () => {
   it("as três origens são aceitas, cada uma com a janela que lhe cabe", () => {
     expect(
       sql(`begin;
@@ -55,7 +55,7 @@ describe("9614 · a origem do pareamento", () => {
   });
 });
 
-describe("9614 · a fila no arquivo de webhooks", () => {
+describe("9700 · a fila no arquivo de webhooks", () => {
   it("o índice parcial existe e cobre só o lote na fila", () => {
     const def = sql(`select pg_get_indexdef('public.webhook_events_log_historico_na_fila_idx'::regclass);`);
     expect(def).toContain("(organization_id, channel_session_id, received_at)");

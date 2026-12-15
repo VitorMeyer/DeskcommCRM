@@ -342,6 +342,7 @@ describe("canal que sabe citar — a lista é MEDIDA nos adaptadores", () => {
       ["meta_cloud", "lib/channels/adapters/meta-cloud.ts"],
       ["zernio", "lib/channels/adapters/zernio.ts"],
       ["telegram", "lib/channels/adapters/telegram.ts"],
+      ["uazapi", "lib/channels/adapters/uazapi.ts"],
       ["datafy", "lib/channels/adapters/datafy.ts"],
       ["webchat", "lib/channels/adapters/webchat.ts"],
       ["zernio_social", "lib/channels/social/adapter.ts"],

@@ -37,6 +37,7 @@ import { MediaUnavailable } from "@/components/inbox/media/MediaUnavailable";
 import { ContactCard } from "@/components/inbox/media/ContactCard";
 import { LocationCard } from "@/components/inbox/media/LocationCard";
 import { localizacaoDaMensagem } from "@/lib/messaging/localizacao";
+import { estadoDaMidiaAusente } from "@/lib/inbox/midia-ausente";
 import { lerBotoesDoModelo } from "@/lib/messaging/botoes-do-modelo";
 import { reenvioDaMensagem } from "@/lib/messaging/reenvio";
 import { ApiError } from "@/lib/api/types";
@@ -305,15 +306,14 @@ export function MessageBubble({
     diasDaRetencao !== null
       ? t("Mídia apagada pela política de retenção ({n} dias)").replace("{n}", String(diasDaRetencao))
       : t("Mídia apagada pela política de retenção.");
-  // Mídia do HISTÓRICO IMPORTADO que nunca virou arquivo: na importação por QR
-  // (#999), a que o canal não entregou (`indisponivel`) ou que fica de fora por
-  // tipo (`fora_do_escopo`); no pareamento do canal hospedado (PRD 07), a velha
-  // demais para a instância ainda entregar. Sem o aviso, a bolha mostrava só a
-  // legenda — nada dizia que ali havia uma foto, um áudio ou um documento.
-  const metaDaMidia = message.metadata as Record<string, unknown> | null;
-  const midiaDoHistoricoSemArquivo =
-    metaDaMidia?.historico_importado === "true" &&
-    (metaDaMidia?.media_status === "indisponivel" || metaDaMidia?.media_status === "fora_do_escopo");
+  // #6156 — MÍDIA QUE CHEGOU SEM ARQUIVO. O canal diz que a mensagem é áudio,
+  // foto, vídeo, documento ou figurinha, mas a linha não trouxe nem `media_url`
+  // nem `media_storage_path` (importação de histórico, arquivo que a plataforma
+  // não entregou). Até aqui a bolha caía no caso "sem player e sem expiração" e
+  // desenhava SÓ A HORA. O registro existe e o motivo do vão muda o texto: o
+  // estado vem de `lib/inbox/midia-ausente.ts`, que também respeita a expiração
+  // (essa tem o aviso próprio, com os dias da retenção).
+  const estadoSemArquivo = estadoDaMidiaAusente(message);
   const isContact = message.type === "contact";
   // #5302 — A nota de voz da IA sai com `body` = o texto falado e com o mesmo
   // texto como transcrição. Com a transcrição na tela, o corpo seria repetido.
@@ -531,6 +531,15 @@ export function MessageBubble({
     catch { /* O hook mostra o erro; manter o texto para nova tentativa. */ }
     finally { salvandoEdicao.current = false; setOcupado(false); }
   }
+
+  // #6156 — TEXTO SEM CORPO NÃO VIRA BALÃO, mas quem decide isso é a MONTAGEM do
+  // fio (`lib/inbox/baloes-vazios` → `semBaloesVazios`), não o balão.
+  //
+  // Esconder a bolha aqui tirava do DOM o `data-message-id` que o "ir até a
+  // citada" e a âncora de recuperação procuram: quem citou uma linha vazia
+  // clicava e caía em "A mensagem original não está mais na conversa", e a
+  // reação ficava sem alvo. O módulo da montagem preserva justamente a linha que
+  // tem citação ou reação apontando para ela.
 
   return (
     <div
@@ -825,15 +834,27 @@ export function MessageBubble({
               </div>
             )}
 
-            {!hasMedia && mediaExpirada && (
+            {estadoSemArquivo && (
+              // #6156 — o vão do player não fica em branco: o aviso ocupa o
+              // mesmo lugar (e o mesmo tamanho) do aviso de expiração, e o
+              // texto muda com o MOTIVO da ausência. Literal por ramo de
+              // propósito: `t(variável)` é chave de runtime e a catraca proíbe.
               <div className={cn(message.body && "mb-1")}>
-                <MediaUnavailable detalhe={avisoDeExpiracao} />
+                <MediaUnavailable
+                  detalhe={
+                    estadoSemArquivo === "trazendo"
+                      ? t("Trazendo o arquivo do WhatsApp…")
+                      : estadoSemArquivo === "fora_do_crm"
+                        ? t("Veja no WhatsApp do celular.")
+                        : t("O arquivo não está no CRM. Veja no WhatsApp do celular.")
+                  }
+                />
               </div>
             )}
 
-            {!hasMedia && !mediaExpirada && midiaDoHistoricoSemArquivo && (
+            {!hasMedia && mediaExpirada && (
               <div className={cn(message.body && "mb-1")}>
-                <MediaUnavailable detalhe={t("Mídia do histórico — arquivo não disponível")} />
+                <MediaUnavailable detalhe={avisoDeExpiracao} />
               </div>
             )}
 

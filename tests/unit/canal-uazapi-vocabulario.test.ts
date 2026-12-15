@@ -13,7 +13,7 @@ import { CHANNEL_SESSION_REF_COLUMNS, resolveSessionRef } from "@/lib/channels/s
 import { fonteDeTemplates } from "@/lib/channels/templates-fonte";
 
 const UAZAPI = "uazapi" as const;
-const MIGRATION = "supabase/migrations/20261212160736_9699_canal_uazapi.sql";
+const MIGRATION = "supabase/migrations/20261215210545_9729_canal_uazapi.sql";
 
 describe("canal uazapi — vocabulário e seam", () => {
   it("declara perfil de canal livre, com risco de banimento e grupos", () => {
@@ -75,5 +75,34 @@ describe("canal uazapi — vocabulário e seam", () => {
     expect(migration).toMatch(/provider = 'telegram'\s+and telegram_bot_id\s+is not null/);
     expect(migration).toMatch(/webhook_events_log_provider_check check \(provider in \([\s\S]*'telegram'/);
     expect(migration).toMatch(/'stripe', 'asaas'/);
+  });
+
+  // O git não acusa quando o canônico alarga uma destas listas depois da nossa:
+  // a 9714 (Loja Integrada) fez isso em 2026-12 e a migration, rodando depois,
+  // apagaria o valor novo. O baseline é a fonte (bloco único por constraint, ou
+  // a ÚLTIMA definição); a migration tem de trazer exatamente a mesma lista.
+  it.each([
+    "channel_sessions_provider_check",
+    "channel_sessions_provider_ref_check",
+    "webhook_events_log_provider_check",
+  ])("a lista de %s na migration é a mesma do baseline", (constraint) => {
+    const valores = (sql: string, de: number) => {
+      // Comentário sai ANTES de achar o fim do comando: o do baseline tem `;`.
+      const semComentario = sql
+        .slice(de)
+        .split("\n")
+        .map((linha) => linha.replace(/--.*$/, ""))
+        .join("\n");
+      const trecho = semComentario.slice(0, semComentario.indexOf(";"));
+      return [...new Set([...trecho.matchAll(/'([a-z_]+)'/g)].map((m) => m[1]))].sort();
+    };
+    const marca = `add constraint ${constraint}`;
+    const baseline = readFileSync("supabase/baseline.sql", "utf8");
+    const migration = readFileSync(MIGRATION, "utf8");
+    expect(baseline.lastIndexOf(marca)).toBeGreaterThan(-1);
+    expect(migration.lastIndexOf(marca)).toBeGreaterThan(-1);
+    expect(valores(migration, migration.lastIndexOf(marca))).toEqual(
+      valores(baseline, baseline.lastIndexOf(marca)),
+    );
   });
 });

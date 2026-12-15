@@ -6,6 +6,8 @@ import type { Queryable } from "@/lib/agent-engine/queue/queue";
 
 afterEach(() => vi.useRealTimers());
 
+const CLAIM = { worker_id: "worker-1", acquired_at: "2026-12-15T18:00:00.000Z" };
+
 describe("retry-after da entrega", () => {
   it("leva o horário persistido da mensagem até o resultado queued do ledger", async () => {
     vi.useFakeTimers();
@@ -60,6 +62,24 @@ describe("retry-after da entrega", () => {
     expect(result).toMatchObject({ kind: "queued", retryable: false });
   });
 
+  it("sem o carimbo do claim, não grava nada: quem decide o job é o reaper", async () => {
+    const query = vi.fn(async (_sql: string, _params?: unknown[]) => ({ rows: [] }));
+    for (const fila of [
+      { kind: "queued" as const, idempotencyKey: "ledger-1", crmMessageId: "message-1", retryAfterMs: 30_000 },
+      { kind: "queued" as const, idempotencyKey: "ledger-1", crmMessageId: "message-1", retryable: false },
+    ]) {
+      await expect(
+        applySendOutcome(
+          { query } as unknown as Queryable,
+          fila,
+          { jobId: "job-1", workerId: "worker-1", tenantId: "org-1", leadId: "contact-1" },
+          { queuedRetryDelayMs: 300_000 },
+        ),
+      ).rejects.toThrow("service_boundary_stale");
+    }
+    expect(query).not.toHaveBeenCalled();
+  });
+
   it("reagenda o job pelo prazo solicitado sem consumir tentativa", async () => {
     const query = vi.fn(async (_sql: string, _params?: unknown[]) => ({
       rows: [{ id: "job-1", status: "pending" }],
@@ -70,7 +90,7 @@ describe("retry-after da entrega", () => {
       applySendOutcome(
         db,
         { kind: "queued", idempotencyKey: "ledger-1", crmMessageId: "message-1", retryAfterMs: 30_000 },
-        { jobId: "job-1", workerId: "worker-1", tenantId: "org-1", leadId: "contact-1" },
+        { jobId: "job-1", workerId: "worker-1", tenantId: "org-1", leadId: "contact-1", jobClaim: CLAIM },
         { queuedRetryDelayMs: 300_000 },
       ),
     ).resolves.toMatchObject({ action: "requeued", job: { id: "job-1", status: "pending" } });
@@ -80,7 +100,8 @@ describe("retry-after da entrega", () => {
       "worker-1",
       30_000,
       "envio queued — reagendado sem consumir attempts",
-      null,
+      // O carimbo do claim (`carimboExigido`): a escrita só casa com ESTA posse do job.
+      CLAIM.acquired_at,
       // `payloadPatch` (#3383): o adiamento do envio não grava rastro no payload.
       null,
     ]);
@@ -94,7 +115,7 @@ describe("retry-after da entrega", () => {
     await applySendOutcome(
       { query } as unknown as Queryable,
       { kind: "queued", idempotencyKey: "ledger-1", crmMessageId: "message-1" },
-      { jobId: "job-1", workerId: "worker-1", tenantId: "org-1", leadId: "contact-1" },
+      { jobId: "job-1", workerId: "worker-1", tenantId: "org-1", leadId: "contact-1", jobClaim: CLAIM },
       { queuedRetryDelayMs: 300_000 },
     );
     expect(query.mock.calls[0]![1]?.[2]).toBe(300_000);
@@ -112,7 +133,7 @@ describe("retry-after da entrega", () => {
       applySendOutcome(
         { query } as unknown as Queryable,
         { kind: "queued", idempotencyKey: "ledger-1", crmMessageId: "message-1", retryable: false },
-        { jobId: "job-1", workerId: "worker-1", tenantId: "org-1", leadId: "contact-1" },
+        { jobId: "job-1", workerId: "worker-1", tenantId: "org-1", leadId: "contact-1", jobClaim: CLAIM },
         { queuedRetryDelayMs: 300_000 },
       ),
     ).resolves.toMatchObject({ action: "canceled", job: { id: "job-1", status: "failed" } });
